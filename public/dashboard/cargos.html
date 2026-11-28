@@ -1,0 +1,247 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MonFire | Cargos</title>
+
+    <link rel="shortcut icon" href="../assets/icon/LogoMonfire.png" type="image/x-icon">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/cadastro-usuarios.css">
+    <link rel="stylesheet" href="../css/cargos.css">
+
+    <script src="../js/sessao.js" defer></script>
+    <script src="../js/dashboard-layout.js" defer></script>
+    <script src="../js/cargos.js" defer></script>
+</head>
+
+<body class="pagina-cargos">
+
+    <aside class="sidebar" aria-label="Navegação principal">
+        <a class="brand" href="../index.html" aria-label="MonFire - Página inicial">
+            <img class="brand-logo" src="../assets/icon/LogoMonfire.png" alt="">
+            <span class="brand-name">Mon<span>Fire</span></span>
+        </a>
+
+        <nav class="nav" aria-label="Menu da dashboard">
+            <span class="nav-label">Painel</span>
+            <a href="./dashboard.html">Visão Geral</a>
+            <a href="./visaoEspecifica.html">Visão Específica</a>
+            <a href="./dashboardFelipe.html">Disco</a>
+            <a href="./dashboard-rede.html">Rede</a>
+            <a href="./dashboardRam.html">RAM</a>
+            <a class="ativo" href="./cargos.html" aria-current="page">Cargos</a>
+            <a href="./usuarios.html">Usuários</a>
+            <a href="./maquinas.html">Máquinas</a>
+            <a href="./alertas.html">Alertas</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>
+                <small>Sessão atual</small>
+                <strong id="b_usuario" data-nome-usuario>Usuário</strong>
+            </p>
+            <button class="btn-sair" type="button" onclick="limparSessao()">Sair</button>
+        </div>
+    </aside>
+
+    <main class="conteudo">
+
+        <header class="topo">
+            <h1>Cargos</h1>
+            <p>Gerencie os cargos e as funções disponíveis na sua unidade.</p>
+        </header>
+
+        <!-- Indicadores -->
+        <section class="kpis kpis-cargos" aria-label="Resumo dos cargos">
+
+            <article class="card-kpi-cargo">
+                <strong id="total_cargos">0</strong>
+                <span>Cargos cadastrados</span>
+            </article>
+
+            <article class="card-kpi-cargo">
+                <strong id="cargos_com_usuarios">0</strong>
+                <span>Cargos com usuários ativos</span>
+            </article>
+
+            <article class="card-kpi-cargo">
+                <strong id="cargos_sem_usuarios">0</strong>
+                <span>Cargos sem usuários ativos</span>
+            </article>
+
+        </section>
+
+        <!-- Cadastro e edição de cargo -->
+        <section class="cadastro-integrado" id="cadastro-cargo"
+            aria-labelledby="titulo-cadastro-cargo">
+
+            <button class="cadastro-toggle" id="botao_abrir_cadastro"
+                type="button" aria-expanded="false"
+                aria-controls="conteudo_cadastro_cargo">
+
+                <span>
+                    <strong id="titulo-cadastro-cargo">Cadastrar novo cargo</strong>
+                    <small>Adicione uma nova função à sua unidade quando necessário.</small>
+                </span>
+
+                <span class="icone-toggle" aria-hidden="true">+</span>
+            </button>
+
+            <div class="conteudo-cadastro-integrado" id="conteudo_cadastro_cargo" hidden>
+
+                <form id="form_cadastro_cargo" novalidate>
+
+                    <input type="hidden" id="id_cargo_edicao">
+
+                    <div class="grade-formulario-usuarios">
+
+                        <div class="campo-usuario campo-largo">
+                            <label for="nome_cargo_input">Nome do cargo</label>
+                            <input
+                                id="nome_cargo_input"
+                                type="text"
+                                maxlength="50"
+                                placeholder="Ex.: Analista de Infraestrutura"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+                    <div id="mensagem_cadastro_cargo"
+                        class="mensagem-cadastro-usuario"
+                        role="status"
+                        aria-live="polite"
+                        hidden>
+                    </div>
+
+                    <div class="acoes-cadastro-usuario">
+
+                        <button class="botao-usuario botao-secundario-usuario"
+                            id="botao_cancelar_cadastro"
+                            type="button">
+                            Cancelar
+                        </button>
+
+                        <button class="botao-usuario botao-primario-usuario"
+                            id="botao_salvar_cargo"
+                            type="submit">
+                            Cadastrar cargo
+                        </button>
+
+                    </div>
+
+                </form>
+            </div>
+        </section>
+
+        <!-- Listagem de cargos -->
+        <section class="painel painel-relatorio-usuarios"
+            aria-labelledby="titulo-relatorio-cargos">
+
+            <div class="cabecalho-relatorio-usuarios">
+
+                <div>
+                    <h2 id="titulo-relatorio-cargos">Cargos cadastrados</h2>
+                    <p>Visualize os cargos e acompanhe a quantidade de usuários vinculados.</p>
+                </div>
+
+                <div class="controles-relatorio">
+
+                    <label class="controle-ordenacao" for="ordenacao_cargos">
+                        <span>Ordenar por</span>
+                        <select id="ordenacao_cargos">
+                            <option value="funcao">Nome</option>
+                            <option value="usuariosAtivos">Usuários ativos</option>
+                            <option value="usuariosHistorico">Usuários vinculados</option>
+                        </select>
+                    </label>
+
+                    <button class="botao-direcao" id="direcao_ordenacao_cargos"
+                        type="button" aria-label="Alterar para ordem decrescente"
+                        aria-pressed="false">
+                        <span aria-hidden="true">↑</span> Crescente
+                    </button>
+
+                </div>
+            </div>
+
+            <div id="mensagem_cargos"
+                class="mensagem-operacao-usuarios"
+                role="status"
+                aria-live="polite">
+            </div>
+
+            <div class="tabela-wrap" id="tabela_cargos">
+
+                <table class="tabela-cargos">
+                    <thead>
+                        <tr>
+                            <th>Nome do cargo</th>
+                            <th>Usuários ativos</th>
+                            <th>Usuários vinculados</th>
+                            <th>Categoria</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="corpo_tabela_cargos">
+                        <tr>
+                            <td colspan="5" class="estado-vazio-usuarios">
+                                Carregando cargos...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+
+            <p class="resumo-resultados" id="resumo_resultados_cargos"></p>
+
+        </section>
+
+    </main>
+
+    <!-- Confirmação de exclusão -->
+    <dialog class="dialogo-desativacao" id="confirmacao_exclusao_cargo"
+        aria-labelledby="titulo_confirmacao_exclusao_cargo">
+
+        <form method="dialog">
+
+            <div class="cabecalho-dialogo">
+                <div>
+                    <span>Confirmação necessária</span>
+                    <h2 id="titulo_confirmacao_exclusao_cargo">Excluir cargo?</h2>
+                </div>
+
+                <button class="botao-fechar-dialogo" value="cancel"
+                    aria-label="Fechar confirmação">×</button>
+            </div>
+
+            <p>Deseja realmente excluir este cargo?</p>
+
+            <div class="usuario-confirmacao" id="cargo_confirmacao_exclusao"></div>
+
+            <div class="acoes-dialogo">
+
+                <button class="botao-usuario botao-secundario-usuario" value="cancel">
+                    Cancelar
+                </button>
+
+                <button class="botao-usuario botao-perigo-usuario"
+                    id="botao_confirmar_exclusao_cargo" type="button">
+                    Confirmar exclusão
+                </button>
+
+            </div>
+
+        </form>
+    </dialog>
+
+</body>
+</html>
