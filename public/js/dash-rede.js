@@ -9,7 +9,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let graficoTransferencia = null;
     let graficoComparativo = null;
-    let graficoHistorico = null;
 
     // Consulta a nova API de rede
     async function buscarCapturas() {
@@ -115,70 +114,67 @@ document.addEventListener("DOMContentLoaded", function () {
     // Atualiza os cards principais
     function atualizarIndicadores(recebidos, enviados) {
 
-        document.getElementById("totalRecebido").textContent =
-            formatarVolume(calcularTotal(recebidos));
+    document.getElementById("mediaDownload").textContent =
+        formatarVelocidade(
+            converterParaMbps(calcularMedia(recebidos))
+        );
 
-        document.getElementById("totalEnviado").textContent =
-            formatarVolume(calcularTotal(enviados));
-
-        document.getElementById("mediaDownload").textContent =
-            formatarVelocidade(
-                converterParaMbps(calcularMedia(recebidos))
-            );
-
-        document.getElementById("mediaUpload").textContent =
-            formatarVelocidade(
-                converterParaMbps(calcularMedia(enviados))
-            );
-    }
+    document.getElementById("mediaUpload").textContent =
+        formatarVelocidade(
+            converterParaMbps(calcularMedia(enviados))
+        );
+}
 
     // Configurações comuns dos gráficos
     function opcoesGrafico(tituloEixo) {
-        return {
-            responsive: true,
-            maintainAspectRatio: false,
+    return {
+        responsive: true,
+        maintainAspectRatio: false,
 
-            interaction: {
-                intersect: false,
-                mode: "index"
-            },
+        interaction: {
+            intersect: false,
+            mode: "index"
+        },
 
-            plugins: {
-                legend: {
-                    labels: {
-                        color: "#d5d7e0"
-                    }
-                }
-            },
-
-            scales: {
-                x: {
-                    ticks: {
-                        color: "#b9bdca"
-                    },
-                    grid: {
-                        color: "rgba(255,255,255,0.06)"
-                    }
-                },
-
-                y: {
-                    title: {
-                        display: true,
-                        text: tituloEixo,
-                        color: "#b9bdca"
-                    },
-
-                    ticks: {
-                        color: "#b9bdca"
-                    },
-
-                    grid: {
-                        color: "rgba(255,255,255,0.06)"
+        plugins: {
+            legend: {
+                labels: {
+                    color: "#1d293d",
+                    font: {
+                        weight: "600"
                     }
                 }
             }
-        };
-    }
+        },
+
+        scales: {
+            x: {
+                ticks: {
+                    color: "#64748b"
+                },
+                grid: {
+                    color: "rgba(29, 41, 61, 0.08)"
+                }
+            },
+
+            y: {
+                title: {
+                    display: true,
+                    text: tituloEixo,
+                    color: "#64748b"
+                },
+
+                ticks: {
+                    color: "#64748b"
+                },
+
+                grid: {
+                    color: "rgba(29, 41, 61, 0.08)"
+                }
+            }
+        }
+    };
+}
 
     // Gráfico de velocidade de transferência
     function atualizarGraficoTransferencia(recebidos, enviados) {
@@ -209,8 +205,8 @@ document.addEventListener("DOMContentLoaded", function () {
                         data: recebidos.map(item =>
                             converterParaMbps(Number(item.porSegundo))
                         ),
-                        borderColor: "#3995ff",
-                        backgroundColor: "rgba(57,149,255,0.12)",
+                        borderColor: "#dc2626",
+                        backgroundColor: "rgba(220, 38, 38, 0.12)",
                         fill: true,
                         tension: 0.35
                     },
@@ -220,8 +216,8 @@ document.addEventListener("DOMContentLoaded", function () {
                         data: enviados.map(item =>
                             converterParaMbps(Number(item.porSegundo))
                         ),
-                        borderColor: "#a34cff",
-                        backgroundColor: "rgba(163,76,255,0.12)",
+                        borderColor: "#1d293d",
+                        backgroundColor: "rgba(29, 41, 61, 0.12)",
                         fill: true,
                         tension: 0.35
                     }
@@ -254,7 +250,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 datasets: [{
                     data: [totalRecebido, totalEnviado],
-                    backgroundColor: ["#3995ff", "#a34cff"],
+                    backgroundColor: ["#dc2626", "#1d293d"],
                     borderWidth: 0
                 }]
             },
@@ -268,7 +264,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     legend: {
                         position: "bottom",
                         labels: {
-                            color: "#d5d7e0"
+                            color: "#1d293d"
                         }
                     }
                 }
@@ -276,82 +272,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Agrupa o volume por dia
-    function organizarPorDia(recebidos, enviados) {
-
-        const dias = {};
-
-        function adicionarDados(dados, tipo) {
-            dados.forEach(function (item) {
-
-                const data = obterData(item);
-
-                const dia = data.toLocaleDateString("pt-BR");
-
-                if (!dias[dia]) {
-                    dias[dia] = {
-                        recebidos: 0,
-                        enviados: 0
-                    };
-                }
-
-                dias[dia][tipo] += Number(item.variacao || 0);
-            });
-        }
-
-        adicionarDados(recebidos, "recebidos");
-        adicionarDados(enviados, "enviados");
-
-        const labels = Object.keys(dias);
-
-        return {
-            labels: labels,
-
-            recebidos: labels.map(dia => dias[dia].recebidos),
-
-            enviados: labels.map(dia => dias[dia].enviados)
-        };
-    }
-
-    // Gráfico de histórico diário
-    function atualizarGraficoHistorico(recebidos, enviados) {
-
-        const contexto = document
-            .getElementById("graficoHistorico")
-            .getContext("2d");
-
-        if (graficoHistorico) {
-            graficoHistorico.destroy();
-        }
-
-        const historico = organizarPorDia(recebidos, enviados);
-
-        graficoHistorico = new Chart(contexto, {
-            type: "bar",
-
-            data: {
-                labels: historico.labels,
-
-                datasets: [
-                    {
-                        label: "Recebido",
-                        data: historico.recebidos,
-                        backgroundColor: "#3995ff",
-                        borderRadius: 4
-                    },
-
-                    {
-                        label: "Enviado",
-                        data: historico.enviados,
-                        backgroundColor: "#a34cff",
-                        borderRadius: 4
-                    }
-                ]
-            },
-
-            options: opcoesGrafico("Volume (MB)")
-        });
-    }
 
     // Atualiza os picos e a variação
     function atualizarPicos(recebidos, enviados) {
@@ -374,115 +294,112 @@ document.addEventListener("DOMContentLoaded", function () {
 
         document.getElementById("variacaoRede").textContent =
             variacao.toFixed(1) + "%";
-
-        atualizarStatus(recebidos, enviados);
     }
 
     // Atualiza o status da rede
-    function atualizarStatus(recebidos, enviados) {
+    // Atualiza a KPI de ocorrências e o status da rede
+function atualizarStatus() {
 
-        const status = document.getElementById("statusRede");
-        const alerta = document.getElementById("alerta");
+    const historico = dadosRede.historico;
 
-        const errosRecebidos = calcularTotal(
-            dadosRede.historico.errosRecebidos
-        );
-
-        const errosEnviados = calcularTotal(
-            dadosRede.historico.errosEnviados
-        );
-
-        const descartes = calcularTotal(
-            dadosRede.historico.descartesRecebidos
-        );
-
-        const colisoes = calcularTotal(
-            dadosRede.historico.colisoes
-        );
-
-        const totalProblemas =
-            errosRecebidos + errosEnviados + descartes + colisoes;
-
-        if (recebidos.length === 0 && enviados.length === 0) {
-
-            status.querySelector("strong").textContent =
-                "Sem dados suficientes";
-
-            status.querySelector("p").textContent =
-                "Não existem capturas para o período selecionado.";
-
-            alerta.textContent = "";
-
-        } else if (totalProblemas > 0) {
-
-            status.querySelector("strong").textContent =
-                "Atenção";
-
-            status.querySelector("p").textContent =
-                "Foram registrados erros, descartes ou colisões.";
-
-            alerta.textContent =
-                "Verifique os indicadores de integridade da rede.";
-
-        } else {
-
-            status.querySelector("strong").textContent =
-                "Sem erros registrados";
-
-            status.querySelector("p").textContent =
-                "Não foram registrados erros, descartes ou colisões.";
-
-            alerta.textContent = "";
+    function obterUltimaCaptura(dados) {
+        if (!dados || dados.length === 0) {
+            return null;
         }
+
+        return dados.reduce((ultima, atual) => {
+            return obterData(atual) > obterData(ultima)
+                ? atual
+                : ultima;
+        });
     }
+
+    const ultimaCaptura = [
+        obterUltimaCaptura(historico.errosRecebidos || []),
+        obterUltimaCaptura(historico.errosEnviados || []),
+        obterUltimaCaptura(historico.descartesRecebidos || []),
+        obterUltimaCaptura(historico.colisoes || [])
+    ];
+
+    const possuiDados = ultimaCaptura.some(item => item !== null);
+
+    const estado = document.getElementById("estadoRedeAtual");
+    const titulo = document.getElementById("tituloEstadoRede");
+    const descricao = document.getElementById("statusAlertaRede");
+
+    const kpi = document.querySelector(".kpi-alerta-destaque");
+
+    if (!possuiDados) {
+        estado.textContent = "—";
+        titulo.textContent = "Status da Rede";
+        descricao.textContent = "Sem dados disponíveis";
+        return;
+    }
+
+    const possuiProblemas = ultimaCaptura.some(item =>
+        item !== null && Number(item.variacao || 0) > 0
+    );
+
+    if (possuiProblemas) {
+        estado.textContent = "ATENÇÃO";
+        titulo.textContent = "Problemas na Rede";
+        descricao.textContent = "Foram detectadas falhas recentes";
+
+        kpi.style.background =
+            "linear-gradient(110deg, #b90000, #e31b23)";
+
+    } else {
+        estado.textContent = "NORMAL";
+        titulo.textContent = "Rede Operacional";
+        descricao.textContent = "Nenhuma falha na última captura";
+
+        kpi.style.background =
+            "linear-gradient(110deg, #087443, #16a765)";
+    }
+}
 
     // Atualiza todos os elementos da dashboard
-    function atualizarDashboard() {
+    // Atualiza todos os elementos da dashboard
+function atualizarDashboard() {
 
-        if (!dadosRede || !dadosRede.historico) {
-            return;
-        }
-
-        const recebidos = filtrarPorPeriodo(
-            dadosRede.historico.recebimento || []
-        );
-
-        const enviados = filtrarPorPeriodo(
-            dadosRede.historico.envio || []
-        );
-
-        const errosRecebidos = filtrarPorPeriodo(
-            dadosRede.historico.errosRecebidos || []
-        );
-
-        const errosEnviados = filtrarPorPeriodo(
-            dadosRede.historico.errosEnviados || []
-        );
-
-        const descartes = filtrarPorPeriodo(
-            dadosRede.historico.descartesRecebidos || []
-        );
-
-        const colisoes = filtrarPorPeriodo(
-            dadosRede.historico.colisoes || []
-        );
-
-        // Atualiza os dados filtrados para o status
-        dadosRede.historico.errosRecebidos = errosRecebidos;
-        dadosRede.historico.errosEnviados = errosEnviados;
-        dadosRede.historico.descartesRecebidos = descartes;
-        dadosRede.historico.colisoes = colisoes;
-
-        atualizarIndicadores(recebidos, enviados);
-
-        atualizarGraficoTransferencia(recebidos, enviados);
-
-        atualizarGraficoComparativo(recebidos, enviados);
-
-        atualizarGraficoHistorico(recebidos, enviados);
-
-        atualizarPicos(recebidos, enviados);
+    if (!dadosRede || !dadosRede.historico) {
+        return;
     }
+
+    const recebidos = filtrarPorPeriodo(
+        dadosRede.historico.recebimento || []
+    );
+
+    const enviados = filtrarPorPeriodo(
+        dadosRede.historico.envio || []
+    );
+
+    const errosRecebidos = filtrarPorPeriodo(
+        dadosRede.historico.errosRecebidos || []
+    );
+
+    const errosEnviados = filtrarPorPeriodo(
+        dadosRede.historico.errosEnviados || []
+    );
+
+    const descartes = filtrarPorPeriodo(
+        dadosRede.historico.descartesRecebidos || []
+    );
+
+    const colisoes = filtrarPorPeriodo(
+        dadosRede.historico.colisoes || []
+    );
+
+    atualizarIndicadores(recebidos, enviados);
+
+    atualizarGraficoTransferencia(recebidos, enviados);
+
+    atualizarGraficoComparativo(recebidos, enviados);
+
+    atualizarPicos(recebidos, enviados);
+
+    atualizarStatus();
+}
 
     // Carrega os dados da API
     async function carregarDashboard() {
