@@ -280,6 +280,104 @@
     }
 }
 
+@media (min-width: 1101px) and (min-height: 760px) {
+    .conteudo.disco {
+        display: grid;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        padding: 18px clamp(20px, 2vw, 32px);
+        overflow: hidden;
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+        gap: 12px;
+    }
+
+    .conteudo.disco > .topo {
+        align-self: center;
+    }
+
+    .conteudo.disco > .status-dashboard {
+        min-height: 0;
+        margin: 0;
+    }
+
+    .kpis.disco-kpis {
+        gap: 12px;
+        margin: 0;
+    }
+
+    .disco-kpi {
+        min-height: 0;
+        padding: 12px 16px;
+        gap: 2px;
+    }
+
+    .disco-kpi .kpi-valor {
+        font-size: clamp(28px, 2.5vw, 36px);
+    }
+
+    .disco-graficos,
+    .disco-base {
+        min-height: 0;
+        gap: 12px;
+        margin-top: 0;
+    }
+
+    .disco-graficos > .painel {
+        display: flex;
+        min-height: 0;
+        padding: 16px;
+        flex-direction: column;
+    }
+
+    .disco-graficos .cabecalho-painel {
+        margin-bottom: 8px;
+    }
+
+    .disco-graficos .cabecalho-painel h2 {
+        margin-bottom: 5px;
+    }
+
+    .disco-grafico {
+        height: auto;
+        min-height: 0;
+        flex: 1;
+    }
+
+    .disco-base > .painel {
+        padding: 14px 16px;
+    }
+
+    .disco-base .cabecalho-painel {
+        margin-bottom: 8px;
+    }
+
+    .disco-base .cabecalho-painel h2 {
+        margin-bottom: 0;
+    }
+
+    .armazenamento-valores {
+        margin-top: 12px;
+    }
+
+    .armazenamento-valores dd {
+        font-size: 18px;
+    }
+
+    .lista-alertas {
+        gap: 8px;
+    }
+
+    .alerta-item,
+    .alerta-vazio {
+        font-size: 12px;
+    }
+
+    .alerta-tempo {
+        font-size: 11px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .barra-armazenamento span {
         transition: none;
