@@ -116,11 +116,11 @@ function buscarCorrelacaoProcessos(idMaquina, limite = 10){
         INNER JOIN configuracao_maquina AS cm ON cm.id = c.fk_configuracao_maquina
         INNER JOIN componente AS comp ON comp.id = cm.fk_componente
         INNER JOIN tipo_componente AS tc ON tc.id = comp.fk_tipo_componente
-        LEFT JOIN captura_aplicativo AS ca ON ca.fk_captura = c.id
+        INNER JOIN captura_aplicativo AS ca ON ca.fk_captura = c.id
         WHERE cm.fk_maquina = ${idMaquina}
-          AND tc.codigo = 'RAM_USO'
+        AND tc.codigo = 'RAM_USO'
         GROUP BY c.id, c.dtHr_captura, c.valor
-        ORDER BY c.dtHr_captura DESC
+        ORDER BY c.dtHr_captura DESC, c.id DESC
         LIMIT ${limite};
     `;
 
