@@ -5,8 +5,7 @@
  * Servidores ativos vêm de GET /dashboardFelipe/maquinas/:idEmpresa
  * Códigos de métrica esperados (tipo_componente.codigo):
  *   DISCO_USO (%), DISCO_TOTAL / DISCO_DISPONIVEL / DISCO_EM_USO (GB)  -> já coletados hoje
- *   DISCO_LEITURA / DISCO_ESCRITA (MB/s), DISCO_LATENCIA (ms),
- *   DISCO_TEMPERATURA (°C), DISCO_SMART (1 = saudável, 0 = falha)      -> ainda a coletar
+ *   DISCO_LEITURA / DISCO_ESCRITA (MB/s), DISCO_LATENCIA (ms)
  * Quando uma métrica não existe, o card/gráfico correspondente mostra "sem coleta".
  *
  * Parâmetros de URL: ?maquina=ID&periodo=7d  (links do Slack abrem já filtrados)
@@ -23,8 +22,7 @@
     var LIMITES = {
         usoAtencao: 75, usoCritico: 90,          // sobrescritos pelos limites da máquina no banco
         diasAtencao: 30, diasCritico: 7,
-        latenciaAtencao: 20, latenciaCritico: 50, // ms
-        temperaturaAtencao: 50, temperaturaCritico: 60 // °C
+        latenciaAtencao: 20, latenciaCritico: 50 // ms
     };
     var PERIODOS = {
         '24h': 'Últimas 24 horas',
@@ -168,7 +166,7 @@
         card.classList.add('status-' + status);
     }
 
-    function atualizarCards(dados, ctx) {
+    function atualizarCards(ctx) {
         // Uso
         if (ctx.uso != null) {
             $('kpiUso').textContent = numero(ctx.uso, 1) + '%';
@@ -213,35 +211,6 @@
             definirStatus('cardLatencia', 'neutro');
         }
 
-        // Saúde (S.M.A.R.T. + temperatura)
-        var smart = ultimo(dados, 'DISCO_SMART');
-        var temperatura = ultimo(dados, 'DISCO_TEMPERATURA');
-        var selo = $('seloSaude');
-        var status = 'neutro';
-        var rotulo = 'Sem coleta';
-        var detalhe = 'S.M.A.R.T. ainda não coletado';
-
-        if (smart != null || temperatura != null) {
-            status = 'ok';
-            rotulo = 'Saudável';
-            detalhe = temperatura != null ? numero(temperatura, 0) + ' °C' : '';
-
-            if (temperatura != null && temperatura >= LIMITES.temperaturaAtencao) {
-                status = temperatura >= LIMITES.temperaturaCritico ? 'critico' : 'atencao';
-                detalhe = 'Temperatura alta: ' + numero(temperatura, 0) + ' °C';
-            }
-            if (smart != null && smart < 1) {
-                status = 'critico';
-                detalhe = 'Falha reportada pelo S.M.A.R.T.';
-            }
-            if (status == 'atencao') rotulo = 'Atenção';
-            if (status == 'critico') rotulo = 'Em risco';
-        }
-
-        selo.textContent = rotulo;
-        selo.className = 'selo ' + (status == 'neutro' ? 'inativo' : status == 'ok' ? 'ok' : status);
-        $('kpiSaudeDetalhe').textContent = detalhe;
-        definirStatus('cardSaude', status);
     }
 
     function atualizarResumo(dados, ctx) {
@@ -545,7 +514,7 @@
         estado.chaveGrafico = chave;
 
         $('periodoUso').textContent = PERIODOS[estado.periodo];
-        atualizarCards(dados, ctx);
+        atualizarCards(ctx);
         atualizarResumo(dados, ctx);
         plotarUso(serieUso, ctx, animar);
         plotarLeituraEscrita(
