@@ -111,10 +111,10 @@ function cadastrarPendente(nome, idEmpresa, codigoHash, codigoExpiraEm, metricas
         `, [nome, idEmpresa]);
 
         await transacao.executar(`
-    INSERT INTO codigo_ativacao (
-        codigo_hash, dtHr_inativacao, usado, fk_maquina
-    ) VALUES (?, ?, 0, ?);
-`, [codigoHash, codigoExpiraEm, resultadoMaquina.insertId]);
+            INSERT INTO codigo_ativacao (
+                codigo_hash, dtHr_inativacao, usado, fk_maquina
+            ) VALUES (?, ?, 0, ?);
+        `, [codigoHash, codigoExpiraEm, resultadoMaquina.insertId]);
 
         for (var metrica of metricas) {
             var resultadoConfiguracao = await transacao.executar(`
@@ -243,7 +243,9 @@ function regenerarCodigo(idMaquina, idEmpresa, codigoHash, codigoExpiraEm) {
         INNER JOIN maquina AS m ON m.id = ca.fk_maquina
         SET ca.codigo_hash = ?,
             ca.dtHr_ativacao = CURRENT_TIMESTAMP,
-            ca.dtHr_inativacao = ?
+            ca.dtHr_atualizacao = CURRENT_TIMESTAMP,
+            ca.dtHr_inativacao = ?,
+            ca.usado = 0
         WHERE ca.fk_maquina = ?
             AND m.fk_empresa = ?
             AND m.situacao = 'PENDENTE';
