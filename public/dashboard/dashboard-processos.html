@@ -51,7 +51,7 @@
                 <h1>Análise de Processos</h1>
                 <p>Resumo do consumo de hardware e processos ativos na instância.</p>
             </div>
-            <button class="botao-topo" id="btnAbrirChamado" type="button">
+           <button class="botao-topo" type="button" onclick="abrirChamado()">
                 <span>Abrir chamado</span>
             </button>
         </header>
@@ -125,3 +125,13 @@
 </body>
 
 </html>
+
+<script>
+    function abrirChamado() {
+    window.open(
+        "https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2",
+        "_blank",
+        "noopener,noreferrer"
+        );
+    }
+</script>
