@@ -120,6 +120,11 @@
 
             </div>
 
+            <button class="botao-topo" type="button" onclick="abrirChamado()">
+        <i class="fa-solid fa-ticket"></i>
+        <span>Abrir chamado</span>
+    </button>
+
         </header>
 
 
@@ -308,6 +313,16 @@
     </script>
 
     <script src="../js/dash-rede.js"></script>
+
+    <script>
+    function abrirChamado() {
+        window.open(
+            "https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2",
+            "_blank",
+            "noopener,noreferrer"
+        );
+    }
+</script>
 
 </body>
 </html>
