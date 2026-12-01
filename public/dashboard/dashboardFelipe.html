@@ -65,6 +65,13 @@
                         <button class="chip" type="button" data-periodo="30d">30d</button>
                     </div>
                 </div>
+
+                <div class="acoes-relatorio">
+                    <button class="btn-relatorio" id="btnRelatorioSlack" type="button" disabled>
+                        Gerar e enviar relatório
+                    </button>
+                    <span id="statusRelatorio" role="status" aria-live="polite"></span>
+                </div>
             </div>
         </header>
 
@@ -152,16 +159,6 @@
                 </dl>
             </div>
 
-            <div class="painel">
-                <div class="cabecalho-painel">
-                    <div>
-                        <h2>Últimos alertas</h2>
-                    </div>
-                </div>
-                <ul class="lista-alertas" id="listaAlertas">
-                    <li class="alerta-vazio">Carregando...</li>
-                </ul>
-            </div>
         </section>
     </main>
 </body>

@@ -61,17 +61,6 @@
             + doisDigitos(d.getHours()) + ':' + doisDigitos(d.getMinutes());
     }
 
-    function tempoRelativo(ms) {
-        var diferenca = Math.max(0, Date.now() - ms);
-        var minutos = Math.floor(diferenca / 60000);
-        if (minutos < 1) return 'agora há pouco';
-        if (minutos < 60) return 'há ' + minutos + ' min';
-        var horas = Math.floor(minutos / 60);
-        if (horas < 24) return 'há ' + horas + ' h';
-        var dias = Math.floor(horas / 24);
-        return 'há ' + dias + (dias == 1 ? ' dia' : ' dias');
-    }
-
     // ---------- dados ----------
     function pontos(lista) {
         return (lista || []).map(function (p) {
@@ -97,36 +86,6 @@
         if (valor >= critico) return 'critico';
         if (valor >= atencao) return 'atencao';
         return 'ok';
-    }
-
-    // Eventos de mudança de nível (com histerese para não "piscar" perto do limite)
-    function eventosDaSerie(serie, atencao, critico, histerese, textos) {
-        var eventos = [];
-        if (serie.length < 2) return eventos;
-
-        function nivelDe(v) { return v >= critico ? 2 : (v >= atencao ? 1 : 0); }
-        var nivel = nivelDe(serie[0].y);
-
-        for (var i = 1; i < serie.length; i++) {
-            var v = serie[i].y;
-            var candidato = nivelDe(v);
-            var novo = nivel;
-
-            if (candidato > nivel) {
-                novo = candidato;
-            } else if (candidato < nivel) {
-                var limiteAtual = nivel == 2 ? critico : atencao;
-                if (v < limiteAtual - histerese) novo = candidato;
-            }
-
-            if (novo != nivel) {
-                if (novo == 2) eventos.push({ x: serie[i].x, nivel: 'critico', texto: textos.critico });
-                else if (novo == 1 && nivel == 0) eventos.push({ x: serie[i].x, nivel: 'atencao', texto: textos.atencao });
-                else if (novo == 0) eventos.push({ x: serie[i].x, nivel: 'ok', texto: textos.normal });
-                nivel = novo;
-            }
-        }
-        return eventos;
     }
 
     // ---------- cards ----------
@@ -200,43 +159,6 @@
             barra.dataset.status = 'neutro';
             barra.removeAttribute('aria-valuenow');
         }
-    }
-
-    var ICONES = {
-        atencao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
-        critico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5h.01"/></svg>',
-        ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>'
-    };
-
-    function atualizarAlertas(eventos) {
-        var lista = $('listaAlertas');
-        lista.innerHTML = '';
-
-        if (eventos.length == 0) {
-            var vazio = document.createElement('li');
-            vazio.className = 'alerta-vazio';
-            vazio.textContent = 'Nenhum alerta no período selecionado.';
-            lista.appendChild(vazio);
-            return;
-        }
-
-        eventos.sort(function (a, b) { return b.x - a.x; }).slice(0, 4).forEach(function (evento) {
-            var item = document.createElement('li');
-            item.className = 'alerta-item alerta-' + evento.nivel;
-            item.innerHTML = ICONES[evento.nivel];
-
-            var texto = document.createElement('span');
-            texto.textContent = evento.texto;
-            var tempo = document.createElement('time');
-            tempo.className = 'alerta-tempo';
-            tempo.dateTime = new Date(evento.x).toISOString();
-            tempo.title = dataHora(evento.x);
-            tempo.textContent = tempoRelativo(evento.x);
-
-            item.appendChild(texto);
-            item.appendChild(tempo);
-            lista.appendChild(item);
-        });
     }
 
     // ---------- gráficos ----------
@@ -324,7 +246,11 @@
 
         var ultimoX = serie[serie.length - 1].x;
         var primeiroX = serie[0].x;
-        var xMax = ultimoX + Math.max((ultimoX - primeiroX) * 0.04, HORA);
+        var intervaloSerie = ultimoX - primeiroX;
+        var margemDireita = intervaloSerie > 0
+            ? Math.max(intervaloSerie * 0.04, 1000)
+            : 60 * 1000;
+        var xMax = ultimoX + margemDireita;
 
         function linhaLimite(valor, cor, rotulo) {
             return {
@@ -471,16 +397,6 @@
             animar
         );
 
-        var eventos = eventosDaSerie(serieUso, limAtencao, limCritico, 1, {
-            atencao: 'Uso acima de ' + numero(limAtencao, 0) + '%',
-            critico: 'Uso acima de ' + numero(limCritico, 0) + '%',
-            normal: 'Uso normalizado'
-        }).concat(eventosDaSerie(serieLatencia, LIMITES.latenciaAtencao, LIMITES.latenciaCritico, 2, {
-            atencao: 'Latência acima de ' + LIMITES.latenciaAtencao + ' ms',
-            critico: 'Latência acima de ' + LIMITES.latenciaCritico + ' ms',
-            normal: 'Latência normalizada'
-        }));
-        atualizarAlertas(eventos);
     }
 
     // ---------- carregamento ----------
@@ -510,6 +426,28 @@
                 estado.timer = setTimeout(carregar, INTERVALO_ATUALIZACAO_MS);
             }
         });
+    }
+
+    async function enviarRelatorioSlack() {
+        var botao = $('btnRelatorioSlack');
+        var status = $('statusRelatorio');
+        botao.disabled = true;
+        status.textContent = 'Gerando e enviando relatório…';
+
+        try {
+            var url = '/dashboardFelipe/disco/' + encodeURIComponent(estado.maquina)
+                + '/relatorio?idEmpresa=' + ID_EMPRESA + '&periodo=' + estado.periodo;
+            var resposta = await fetch(url, { method: 'POST' });
+            var resultado = await resposta.json().catch(function () { return {}; });
+            if (!resposta.ok) {
+                throw new Error(resultado.mensagem || 'Não foi possível enviar o relatório.');
+            }
+            status.textContent = resultado.mensagem || 'Relatório enviado ao Slack.';
+        } catch (erro) {
+            status.textContent = erro.message || 'Falha ao enviar o relatório ao Slack.';
+        } finally {
+            botao.disabled = estado.maquina == null;
+        }
     }
 
     function sincronizarUrl() {
@@ -555,6 +493,7 @@
         estado.maquina = existe ? pedida : String(maquinas[0].id);
         seletor.value = estado.maquina;
         seletor.disabled = false;
+        $('btnRelatorioSlack').disabled = false;
     }
 
     async function iniciar() {
@@ -577,6 +516,7 @@
             sincronizarUrl();
             carregar();
         });
+        $('btnRelatorioSlack').addEventListener('click', enviarRelatorioSlack);
 
         try {
             await carregarMaquinas();
@@ -584,7 +524,6 @@
             carregar();
         } catch (erro) {
             mensagem(erro.message || 'Não foi possível iniciar a página.');
-            $('listaAlertas').innerHTML = '<li class="alerta-vazio">Sem dados para exibir.</li>';
         }
     }
 
