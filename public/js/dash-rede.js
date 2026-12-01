@@ -1,16 +1,53 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
-    // Identificação da máquina e da empresa
-    const idMaquina = 1;
+    // Identificação da empresa e da máquina
     const idEmpresa = window.ID_EMPRESA_ATUAL || 2;
 
+    let idMaquina = null;
     let dadosRede = null;
 
     let graficoTransferencia = null;
     let graficoComparativo = null;
 
-    // Consulta a nova API de rede
+    // Busca as máquinas cadastradas na empresa
+    async function carregarMaquinas() {
+        try {
+            const resposta = await fetch(`/maquinas/listar/${idEmpresa}`);
+
+            if (!resposta.ok) {
+                throw new Error("Erro ao consultar máquinas.");
+            }
+
+            const maquinas = await resposta.json();
+            const filtroMaquina = document.getElementById("filtroMaquina");
+
+            filtroMaquina.innerHTML = "";
+
+            maquinas.forEach(maquina => {
+                const opcao = document.createElement("option");
+
+                opcao.value = maquina.id;
+                opcao.textContent = maquina.nome;
+
+                filtroMaquina.appendChild(opcao);
+            });
+
+            if (maquinas.length === 0) {
+                console.error("Nenhuma máquina cadastrada.");
+                return false;
+            }
+
+            idMaquina = Number(filtroMaquina.value);
+
+            return true;
+
+        } catch (erro) {
+            console.error("Erro ao carregar máquinas:", erro);
+            return false;
+        }
+    }
+
+    // Consulta a API de rede da máquina selecionada
     async function buscarCapturas() {
         try {
             const resposta = await fetch(
@@ -32,6 +69,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return null;
         }
     }
+
 
     // Converte o horário da captura
     function obterData(item) {
@@ -402,10 +440,18 @@ function atualizarDashboard() {
 }
 
     // Carrega os dados da API
+    
+    // Carrega os dados da API
     async function carregarDashboard() {
 
         if (!idEmpresa) {
             console.error("ID da empresa não encontrado.");
+            return;
+        }
+
+        const maquinasCarregadas = await carregarMaquinas();
+
+        if (!maquinasCarregadas) {
             return;
         }
 
@@ -415,17 +461,28 @@ function atualizarDashboard() {
             return;
         }
 
-        const filtroMaquina = document.getElementById("filtroMaquina");
-
-        filtroMaquina.innerHTML =
-            '<option value="1">Máquina 1</option>';
-
         atualizarDashboard();
     }
 
+
     // Eventos dos filtros
+
     document.getElementById("filtroPeriodo")
-        .addEventListener("change", atualizarDashboard);
+    .addEventListener("change", atualizarDashboard);
+
+    document.getElementById("filtroMaquina")
+    .addEventListener("change", async function () {
+
+        idMaquina = Number(this.value);
+
+        dadosRede = await buscarCapturas();
+
+        if (!dadosRede || !dadosRede.historico) {
+            return;
+        }
+
+        atualizarDashboard();
+    });
 
     carregarDashboard();
 });
