@@ -1,0 +1,160 @@
+
+/* Filtros da dashboard */
+
+.filtros-cpu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    max-width: 1380px;
+    margin-top: 24px;
+}
+
+.campo-filtro {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.campo-filtro label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dashboard-azul);
+}
+
+.campo-filtro select {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--dashboard-superficie);
+    color: var(--dashboard-texto);
+    border: 1px solid var(--dashboard-borda);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.campo-filtro select:focus {
+    outline: 2px solid var(--dashboard-azul-claro);
+}
+
+/* Indicadores */
+
+.dashboard-cpu .kpis-cpu {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 16px;
+}
+
+.dashboard-cpu .kpi {
+    padding: 20px;
+}
+
+.dashboard-cpu .kpi-valor {
+    font-size: clamp(26px, 3vw, 38px);
+}
+
+/* Gráfico principal */
+
+.historico-cpu {
+    height: 300px;
+}
+
+/* Painéis complementares */
+
+.paineis-cpu {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1.3fr)
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+
+    gap: 20px;
+    max-width: 1380px;
+    margin-top: 20px;
+}
+
+.paineis-cpu .painel {
+    margin-top: 0;
+    padding: 20px;
+}
+
+.paineis-cpu h2 {
+    font-size: 17px;
+}
+
+.grafico-secundario {
+    position: relative;
+    height: 250px;
+}
+
+/* Informações do processador */
+
+.info-processador {
+    display: flex;
+    flex-direction: column;
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--dashboard-borda);
+    font-size: 13px;
+}
+
+.info-item span {
+    color: var(--dashboard-texto-suave);
+}
+
+.info-item strong {
+    color: var(--dashboard-texto);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.info-item:last-child {
+    border-bottom: none;
+}
+
+/* Avisos do protótipo */
+
+.aviso-demonstracao {
+    color: var(--dashboard-texto-suave);
+    font-size: 12px;
+}
+
+.dashboard-cpu .botao-topo:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Responsividade */
+
+@media (max-width: 1300px) {
+
+    .paineis-cpu {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .paineis-cpu .painel:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .dashboard-cpu .kpis-cpu {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 640px) {
+
+    .filtros-cpu,
+    .paineis-cpu,
+    .dashboard-cpu .kpis-cpu {
+        grid-template-columns: 1fr;
+    }
+
+    .historico-cpu {
+        height: 260px;
+    }
+
+}
