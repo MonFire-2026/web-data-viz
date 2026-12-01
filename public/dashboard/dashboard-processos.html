@@ -62,7 +62,7 @@
             </div>
         </header>
 
-        <div class="seletor-servidor" id="seletorMaquinas" role="group" aria-label="Máquina monitorada" style="margin-top: -25px;"></div>
+        <div class="seletor-servidor" id="seletorMaquinas" role="group" aria-label="Máquina monitorada" style="margin-top: -15px;"></div>
         <p class="mensagem-maquinas" id="mensagemMaquinas"></p>
 
         <section class="kpis" aria-label="Indicadores de processos">
@@ -80,54 +80,52 @@
             </div>
         </section>
 
-        <div style="display: flex; background-color: rebeccapurple;">
-            <section class="painel">
-                <div class="cabecalho-painel">
-                    <div>
-                        <h2>Correlação: Processos em Execução vs. Uso de RAM</h2>
-                    </div>
-                    <div class="proc-aviso-risco">
-                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                        <span>Risco de instabilidade alto acima de <span id="limiteRisco">60</span>% de RAM</span>
-                    </div>
+        <section class="painel">
+            <div class="cabecalho-painel">
+                <div>
+                    <h2>Correlação: Processos em Execução vs. Uso de RAM</h2>
                 </div>
-                <div class="area-grafico">
-                    <canvas id="graficoCorrelacao" role="img"
-                        aria-label="Gráfico de linhas com a quantidade de processos e o uso de RAM ao longo do tempo"></canvas>
-                </div>
-                <p class="aviso-captura" id="avisoProcessos"></p>
-            </section>
-    
-            <section class="painel proc-painel-tabela" style="height: 500px;">
-                <div class="proc-painel-corpo">
-                    <h2>Processos em Execução</h2>
-                    <div class="tabela-wrap">
-                        <table class="proc-tabela">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Nome</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col">CPU</th>
-                                    <th scope="col">Memória</th>
-                                    <th scope="col">Rede</th>
-                                    <th scope="col">Disco</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabelaProcessos">
-                                <tr>
-                                    <td class="proc-vazio" colspan="6">Carregando processos...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-    
-                <div class="proc-faixa-alerta" id="faixaAlerta" role="alert" hidden>
+                <div class="proc-aviso-risco">
                     <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                    <span id="textoAlerta"></span>
+                    <span>Risco de instabilidade alto acima de <span id="limiteRisco">60</span>% de RAM</span>
                 </div>
-            </section>
-        </div>
+            </div>
+            <div class="area-grafico">
+                <canvas id="graficoCorrelacao" role="img"
+                    aria-label="Gráfico de linhas com a quantidade de processos e o uso de RAM ao longo do tempo"></canvas>
+            </div>
+            <p class="aviso-captura" id="avisoProcessos"></p>
+        </section>
+
+        <section class="painel proc-painel-tabela" style="height: 500px;">
+            <div class="proc-painel-corpo">
+                <h2>Processos em Execução</h2>
+                <div class="tabela-wrap">
+                    <table class="proc-tabela">
+                        <thead>
+                            <tr>
+                                <th scope="col">Nome</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">CPU</th>
+                                <th scope="col">Memória</th>
+                                <th scope="col">Rede</th>
+                                <th scope="col">Disco</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaProcessos">
+                            <tr>
+                                <td class="proc-vazio" colspan="6">Carregando processos...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="proc-faixa-alerta" id="faixaAlerta" role="alert" hidden>
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <span id="textoAlerta"></span>
+            </div>
+        </section>
     </main>
 </body>
 
