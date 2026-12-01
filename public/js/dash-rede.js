@@ -92,12 +92,16 @@ document.addEventListener("DOMContentLoaded", function () {
         return valor.toFixed(2) + " MB";
     }
 
-    // Formata velocidades em Mbps
-    function formatarVelocidade(valor) {
-        if (!Number.isFinite(valor)) return "--";
+    // Formata velocidades em Mbps ou Kbps
+function formatarVelocidade(valor) {
+    if (!Number.isFinite(valor)) return "--";
 
-        return valor.toFixed(2) + " Mbps";
+    if (valor < 1 && valor > 0) {
+        return (valor * 1000).toFixed(2) + " Kbps";
     }
+
+    return valor.toFixed(2) + " Mbps";
+}
 
     // Aplica o filtro de período
     function filtrarPorPeriodo(dados) {
