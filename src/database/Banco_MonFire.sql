@@ -628,3 +628,73 @@ AND NOT EXISTS (
     WHERE cm.fk_maquina = 2
       AND cm.fk_componente = comp.id
 );
+
+-- Inserts das métricas novas de RAM (Swap de entrada e saída, e PSI Some e PSI Full)
+
+INSERT INTO metrica_componente (nome, unidade_medida, especificacao)
+SELECT n.nome, n.unidade, n.especificacao
+FROM (
+    SELECT 'Swap Entrada' AS nome, 'MB/s' AS unidade, 'Dados trazidos do swap para a RAM por segundo' AS especificacao
+    UNION ALL SELECT 'Swap Saída', 'MB/s', 'Dados enviados da RAM para o swap por segundo'
+    UNION ALL SELECT 'PSI Some', '%', 'Tempo com alguns processos aguardando memória (10 s)'
+    UNION ALL SELECT 'PSI Full', '%', 'Tempo com todos os processos aguardando memória (10 s)'
+) AS n
+WHERE NOT EXISTS (
+    SELECT 1 FROM metrica_componente mc
+    WHERE mc.nome = n.nome AND mc.unidade_medida = n.unidade
+);
+
+INSERT INTO tipo_componente (codigo, nome, fk_metrica_componente)
+SELECT n.codigo, 'RAM', mc.id
+FROM (
+    SELECT 'RAM_SWAP_ENTRADA' AS codigo, 'Swap Entrada' AS metrica, 'MB/s' AS unidade
+    UNION ALL SELECT 'RAM_SWAP_SAIDA', 'Swap Saída', 'MB/s'
+    UNION ALL SELECT 'RAM_PSI_SOME', 'PSI Some', '%'
+    UNION ALL SELECT 'RAM_PSI_FULL', 'PSI Full', '%'
+) AS n
+INNER JOIN metrica_componente mc
+    ON mc.nome = n.metrica AND mc.unidade_medida = n.unidade
+WHERE NOT EXISTS (
+    SELECT 1 FROM tipo_componente tc WHERE tc.codigo = n.codigo
+);
+
+INSERT INTO componente (status_atividade, fk_tipo_componente)
+SELECT 1, tc.id
+FROM tipo_componente tc
+WHERE tc.codigo IN ('RAM_SWAP_ENTRADA', 'RAM_SWAP_SAIDA', 'RAM_PSI_SOME', 'RAM_PSI_FULL')
+  AND NOT EXISTS (SELECT 1 FROM componente comp WHERE comp.fk_tipo_componente = tc.id);
+
+INSERT INTO configuracao_maquina (fk_maquina, fk_componente, ativa)
+SELECT DISTINCT cm.fk_maquina, comp.id, 1
+FROM configuracao_maquina cm
+INNER JOIN componente comp_base ON comp_base.id = cm.fk_componente
+INNER JOIN tipo_componente tc_base ON tc_base.id = comp_base.fk_tipo_componente AND tc_base.codigo = 'RAM_USO'
+CROSS JOIN componente comp
+INNER JOIN tipo_componente tc ON tc.id = comp.fk_tipo_componente
+WHERE tc.codigo IN ('RAM_SWAP_ENTRADA', 'RAM_SWAP_SAIDA', 'RAM_PSI_SOME', 'RAM_PSI_FULL')
+  AND NOT EXISTS (
+      SELECT 1 FROM configuracao_maquina c2
+      WHERE c2.fk_maquina = cm.fk_maquina AND c2.fk_componente = comp.id
+  );
+
+INSERT INTO metrica_alerta (fk_configuracao_maquina, fk_nivel_alerta, limite)
+SELECT cm.id, na.id, l.limite
+FROM configuracao_maquina cm
+INNER JOIN componente comp ON comp.id = cm.fk_componente
+INNER JOIN tipo_componente tc ON tc.id = comp.fk_tipo_componente
+INNER JOIN (
+    SELECT 'RAM_SWAP_ENTRADA' AS codigo, 'Atenção' AS estado, 1.00 AS limite
+    UNION ALL SELECT 'RAM_SWAP_ENTRADA', 'Crítico', 10.00
+    UNION ALL SELECT 'RAM_SWAP_SAIDA',   'Atenção', 1.00
+    UNION ALL SELECT 'RAM_SWAP_SAIDA',   'Crítico', 10.00
+    UNION ALL SELECT 'RAM_PSI_SOME',     'Atenção', 5.00
+    UNION ALL SELECT 'RAM_PSI_SOME',     'Crítico', 10.00
+    UNION ALL SELECT 'RAM_PSI_FULL',     'Atenção', 1.00
+    UNION ALL SELECT 'RAM_PSI_FULL',     'Crítico', 5.00
+) AS l ON l.codigo = tc.codigo
+INNER JOIN nivel_alerta na ON na.estado = l.estado
+WHERE NOT EXISTS (
+    SELECT 1 FROM metrica_alerta ma
+    WHERE ma.fk_configuracao_maquina = cm.id AND ma.fk_nivel_alerta = na.id
+);
+

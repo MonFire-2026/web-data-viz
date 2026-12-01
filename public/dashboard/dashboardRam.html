@@ -210,32 +210,18 @@
            mantendo o formato do objeto retornado.
            ------------------------------------------------------------ */
         async function buscarResumo() {
-            return {
-                usoAtual: 78,
-                variacaoUltimaHora: 8,
-                swapEntrada: 12.4,
-                swapSaida: 8.2,
-                psiSome: 5.2,
-                psiFull: 1.8
-            };
+        const resp = await fetch(`/ram/resumo/${ID_EMPRESA_ATUAL}`, { cache: "no-store" });
+        if (!resp.ok) throw new Error(await resp.text());
+        return await resp.json();
         }
 
-        async function buscarEvolucao(periodo, usoAtual) {
-            var cfg = PERIODOS[periodo];
-            var agora = Date.now();
-            var pontos = [];
-
-            for (var i = 0; i < cfg.pontos; i++) {
-                var progresso = i / (cfg.pontos - 1);
-                var valor = 58 + progresso * (usoAtual - 58)
-                    + Math.sin(i / 3) * 4 + Math.sin(i / 1.3) * 1.5;
-                pontos.push({
-                    instante: new Date(agora - (cfg.pontos - 1 - i) * cfg.passoMin * 60000),
-                    valor: Number(Math.max(0, Math.min(100, valor)).toFixed(1))
-                });
-            }
-            pontos[pontos.length - 1].valor = usoAtual;
-            return pontos;
+        async function buscarEvolucao(periodo) {
+        const resp = await fetch(`/ram/evolucao/${ID_EMPRESA_ATUAL}/${periodo}`, { cache: "no-store" });
+        if (!resp.ok) throw new Error(await resp.text());
+        const dados = await resp.json();
+        return dados.map(function (p) {
+        return { instante: new Date(p.instante), valor: Number(p.valor) };
+        });
         }
 
         /* ------------------------------------------------------------ */
