@@ -277,7 +277,7 @@ async function atualizarCpu() {
     try {
 
         const resposta = await fetch(
-            `/medidas/componente/CPU_USO?idEmpresa=${ID_EMPRESA_ATUAL}`,
+            `/cpu/capturas/${idMaquina}?idEmpresa=${ID_EMPRESA_ATUAL}`,
             { cache: 'no-store' }
         );
 
