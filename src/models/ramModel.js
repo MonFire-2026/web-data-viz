@@ -11,8 +11,12 @@ var PERIODOS = {
 // máquina exibida: a primeira ATIVA da empresa
 function maquinaAlvo(idEmpresa) {
     return `(SELECT m.id FROM maquina m
+             LEFT JOIN configuracao_maquina cm2 ON cm2.fk_maquina = m.id
+             LEFT JOIN captura c2 ON c2.fk_configuracao_maquina = cm2.id
              WHERE m.fk_empresa = ${idEmpresa} AND m.situacao = 'ATIVA'
-             ORDER BY m.id LIMIT 1)`;
+             GROUP BY m.id
+             ORDER BY COUNT(c2.id) DESC, m.id DESC
+             LIMIT 1)`;
 }
 
 // SELECT dos KPIs e da pressão: último valor, média do último minuto e média de ~1h atrás

@@ -1,80 +1,130 @@
-.pagina-processos .seletor-servidor {
-    margin: 28px 0 16px;
+/* Trava a altura da tela para eliminar o scroll da página inteira */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  overflow: hidden;
 }
 
-.pagina-processos .proc-kpi-texto {
-    overflow: hidden;
-    overflow-wrap: normal;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.dashboard-layout {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
 }
 
-.pagina-processos .kpi[data-nivel="baixo"] {
-    border-left-color: #34836f;
+/* Área à direita da sidebar */
+.main-content {
+  flex: 1;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 26px;
+  box-sizing: border-box;
+  gap: 14px;
+  background-color: #f3f4f6;
 }
 
-.pagina-processos .kpi[data-nivel="moderado"] {
-    border-left-color: #e0a100;
+/* Cabeçalho e KPIs não encolhem, mas mantêm altura compacta */
+.page-header,
+.kpi-row {
+  flex-shrink: 0;
 }
 
-.pagina-processos .proc-aviso-risco {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--dashboard-azul);
-    font-size: 14px;
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
 
-.pagina-processos .proc-aviso-risco i {
-    color: var(--dashboard-vermelho);
+.kpi-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 14px 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-
-.pagina-processos .painel.proc-painel-tabela {
-    padding: 0;
-    overflow: hidden;
+/* Grid inferior: ocupa todo o espaço restante sem estourar a tela */
+.bottom-grid {
+  flex: 1;
+  min-height: 0; /* Essencial para impedir que o conteúdo estoure 100vh */
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+  background: transparent; /* Remove a faixa roxa de fundo */
 }
 
-.pagina-processos .proc-painel-corpo {
-    padding: clamp(20px, 3vw, 28px);
+/* Cards do gráfico e da tabela com a mesma altura e alinhamento */
+.panel-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
-.pagina-processos .proc-tabela {
-    min-width: 640px;
+.panel-header {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
 }
 
-.pagina-processos .proc-tabela tbody tr.proc-destaque td {
-    background: #fdd3d3;
+/* Container do Chart.js: adapta-se à altura exata que sobrar */
+.chart-wrapper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
 }
 
-.pagina-processos .proc-tabela td.proc-vazio {
-    padding: 32px 12px;
-    color: var(--dashboard-texto-suave);
-    text-align: center;
+/* Container da tabela: scroll interno apenas se houver muitos processos */
+.table-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
-.pagina-processos .proc-faixa-alerta {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px clamp(20px, 3vw, 28px);
-    color: #fff;
-    background: linear-gradient(90deg, var(--dashboard-vermelho-escuro), var(--dashboard-vermelho));
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.4;
+/* Tabela fixa para nunca cortar a 5ª coluna (RISCO) */
+.process-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
 }
 
-.pagina-processos .proc-faixa-alerta[hidden] {
-    display: none;
+.process-table th,
+.process-table td {
+  padding: 8px 6px;
+  font-size: 0.78rem;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-@media (max-width: 640px) {
-    .pagina-processos .proc-painel-corpo {
-        padding: 18px;
-    }
-
-    .pagina-processos .proc-faixa-alerta {
-        padding: 14px 18px;
-    }
+.process-table th {
+  position: sticky;
+  top: 0;
+  background: #ffffff;
+  z-index: 1;
+  color: #4b5563;
+  font-weight: 700;
 }
+
+/* Proporção exata das 5 colunas (soma = 100%) */
+.process-table th:nth-child(1), .process-table td:nth-child(1) { width: 32%; } /* NOME */
+.process-table th:nth-child(2), .process-table td:nth-child(2) { width: 18%; } /* STATUS */
+.process-table th:nth-child(3), .process-table td:nth-child(3) { width: 14%; } /* CPU */
+.process-table th:nth-child(4), .process-table td:nth-child(4) { width: 18%; } /* MEMÓRIA */
+.process-table th:nth-child(5), .process-table td:nth-child(5) { width: 18%; } /* RISCO */
