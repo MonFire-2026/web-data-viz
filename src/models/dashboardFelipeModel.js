@@ -3,8 +3,7 @@ var database = require("../database/config");
 // Métricas lidas pela dashboard de disco (dashboardFelipe.html)
 var CODIGOS_DISCO = [
     "DISCO_USO", "DISCO_TOTAL", "DISCO_DISPONIVEL", "DISCO_EM_USO",
-    "DISCO_LEITURA", "DISCO_ESCRITA", "DISCO_LATENCIA",
-    "DISCO_TEMPERATURA", "DISCO_SMART"
+    "DISCO_LEITURA", "DISCO_ESCRITA", "DISCO_LATENCIA"
 ];
 
 var JUNCOES_DISCO = `

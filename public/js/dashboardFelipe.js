@@ -15,13 +15,11 @@
 
     var COR = { azul: '#1a2438', vermelho: '#d62222', ambar: '#e0a100', verde: '#1b7a43' };
     var HORA = 3600 * 1000;
-    var DIA = 24 * HORA;
-    var INTERVALO_ATUALIZACAO_MS = 30000;
+    var INTERVALO_ATUALIZACAO_MS = 5000;
 
     // Regras de status (ajuste aqui se a equipe definir outros limites)
     var LIMITES = {
         usoAtencao: 75, usoCritico: 90,          // sobrescritos pelos limites da máquina no banco
-        diasAtencao: 30, diasCritico: 7,
         latenciaAtencao: 20, latenciaCritico: 50 // ms
     };
     var PERIODOS = {
@@ -35,7 +33,7 @@
 
     var estado = {
         maquina: null,
-        periodo: PERIODOS[params.get('periodo')] ? params.get('periodo') : '7d',
+        periodo: PERIODOS[params.get('periodo')] ? params.get('periodo') : '24h',
         versao: 0,
         timer: null,
         chaveGrafico: '',
@@ -101,34 +99,6 @@
         return 'ok';
     }
 
-    // Regressão linear (mínimos quadrados) do uso (%) ao longo do tempo
-    function calcularPrevisao(serieUso, usoAtual, totalGb) {
-        var n = serieUso.length;
-        if (n < 3 || serieUso[n - 1].x - serieUso[0].x < 6 * HORA || usoAtual == null) {
-            return { tipo: 'coletando' };
-        }
-
-        var t0 = serieUso[0].x;
-        var somaX = 0, somaY = 0, somaXY = 0, somaXX = 0;
-        serieUso.forEach(function (p) {
-            var x = (p.x - t0) / DIA;
-            somaX += x; somaY += p.y; somaXY += x * p.y; somaXX += x * x;
-        });
-        var divisor = n * somaXX - somaX * somaX;
-        if (divisor == 0) return { tipo: 'coletando' };
-
-        var pctPorDia = (n * somaXY - somaX * somaY) / divisor;
-        if (!Number.isFinite(pctPorDia)) return { tipo: 'coletando' };
-        if (pctPorDia < 0.01) return { tipo: 'estavel' };
-
-        return {
-            tipo: 'crescendo',
-            pctPorDia: pctPorDia,
-            gbPorDia: totalGb ? pctPorDia / 100 * totalGb : null,
-            dias: Math.max(0, (100 - usoAtual) / pctPorDia)
-        };
-    }
-
     // Eventos de mudança de nível (com histerese para não "piscar" perto do limite)
     function eventosDaSerie(serie, atencao, critico, histerese, textos) {
         var eventos = [];
@@ -178,26 +148,16 @@
             definirStatus('cardUso', 'neutro');
         }
 
-        // Dias até encher
-        var p = ctx.previsao;
-        if (p.tipo == 'crescendo') {
-            var dias = p.dias;
-            var textoDias = dias < 1 ? 'Menos de 1 dia'
-                : dias > 365 ? 'Mais de 1 ano'
-                : Math.round(dias) + (Math.round(dias) == 1 ? ' dia' : ' dias');
-            $('kpiDias').textContent = textoDias;
-            $('kpiDiasDetalhe').textContent = p.gbPorDia != null
-                ? '+' + numero(p.gbPorDia, 1) + ' GB/dia'
-                : '+' + numero(p.pctPorDia, 2) + '% ao dia';
-            definirStatus('cardDias', statusPorLimites(-dias, -LIMITES.diasAtencao, -LIMITES.diasCritico));
-        } else if (p.tipo == 'estavel') {
-            $('kpiDias').textContent = 'Estável';
-            $('kpiDiasDetalhe').textContent = 'Sem crescimento no período';
-            definirStatus('cardDias', 'ok');
+        // Taxa de transferência atual (leitura + escrita)
+        if (ctx.transferencia != null) {
+            $('kpiTransferencia').textContent = numero(ctx.transferencia, 2) + ' MB/s';
+            var leitura = ctx.leitura == null ? '—' : numero(ctx.leitura, 2);
+            var escrita = ctx.escrita == null ? '—' : numero(ctx.escrita, 2);
+            $('kpiTransferenciaDetalhe').textContent = 'Leitura ' + leitura
+                + ' · escrita ' + escrita + ' MB/s';
         } else {
-            $('kpiDias').textContent = '—';
-            $('kpiDiasDetalhe').textContent = 'Coletando dados';
-            definirStatus('cardDias', 'neutro');
+            $('kpiTransferencia').textContent = '—';
+            $('kpiTransferenciaDetalhe').textContent = 'Sem capturas de leitura e escrita';
         }
 
         // Latência
@@ -364,21 +324,7 @@
 
         var ultimoX = serie[serie.length - 1].x;
         var primeiroX = serie[0].x;
-        var projecao = [];
         var xMax = ultimoX + Math.max((ultimoX - primeiroX) * 0.04, HORA);
-
-        if (ctx.previsao.tipo == 'crescendo') {
-            // mostra a projeção até cruzar o limite crítico (ou 100%, se já passou dele), com folga
-            var alvo = ctx.uso < ctx.limCritico ? ctx.limCritico : 100;
-            var diasAteAlvo = Math.max(0, (alvo - ctx.uso) / ctx.previsao.pctPorDia);
-            var horizonte = Math.min(Math.max(diasAteAlvo * 1.25, 3), 60);
-            var fim = Math.min(ctx.previsao.dias, horizonte);
-            projecao = [
-                { x: ultimoX, y: serie[serie.length - 1].y },
-                { x: ultimoX + fim * DIA, y: Math.min(100, ctx.uso + ctx.previsao.pctPorDia * fim) }
-            ];
-            xMax = ultimoX + Math.max(horizonte, 0.1) * DIA;
-        }
 
         function linhaLimite(valor, cor, rotulo) {
             return {
@@ -395,11 +341,8 @@
                     {
                         label: 'Uso atual', data: serie, borderColor: COR.vermelho,
                         backgroundColor: 'rgba(214, 34, 34, 0.12)', fill: 'origin',
-                        borderWidth: 2, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, pointStyle: 'line'
-                    },
-                    {
-                        label: 'Projeção', data: projecao, borderColor: COR.vermelho,
-                        borderDash: [3, 5], borderWidth: 2, pointRadius: 0, pointStyle: 'line', fill: false
+                        borderWidth: 2, tension: 0.3, pointRadius: serie.length === 1 ? 3 : 0,
+                        pointHoverRadius: 4, pointStyle: 'line'
                     },
                     linhaLimite(ctx.limAtencao, COR.ambar, 'Atenção ' + numero(ctx.limAtencao, 0) + '%'),
                     linhaLimite(ctx.limCritico, COR.vermelho, 'Crítico ' + numero(ctx.limCritico, 0) + '%')
@@ -448,7 +391,7 @@
             return {
                 label: rotulo, data: dados, borderColor: cor, backgroundColor: preenchimento,
                 fill: preenchimento ? 'origin' : false, borderWidth: 2, tension: 0.3,
-                pointRadius: 0, pointHoverRadius: 4, pointStyle: 'line'
+                pointRadius: dados.length === 1 ? 3 : 0, pointHoverRadius: 4, pointStyle: 'line'
             };
         }
 
@@ -495,7 +438,10 @@
 
         var uso = ultimo(dados, 'DISCO_USO');
         if (uso == null && serieUso.length) uso = serieUso[serieUso.length - 1].y;
-        var total = ultimo(dados, 'DISCO_TOTAL');
+        var leituraAtual = ultimo(dados, 'DISCO_LEITURA');
+        var escritaAtual = ultimo(dados, 'DISCO_ESCRITA');
+        var transferencia = leituraAtual == null && escritaAtual == null
+            ? null : (leituraAtual || 0) + (escritaAtual || 0);
 
         var latencia = media(serieLatencia);
         if (latencia == null) latencia = ultimo(dados, 'DISCO_LATENCIA');
@@ -505,7 +451,9 @@
             limAtencao: limAtencao,
             limCritico: limCritico,
             statusUso: uso != null ? statusPorLimites(uso, limAtencao, limCritico) : 'neutro',
-            previsao: calcularPrevisao(serieUso, uso, total),
+            leitura: leituraAtual,
+            escrita: escritaAtual,
+            transferencia: transferencia,
             latencia: latencia
         };
 

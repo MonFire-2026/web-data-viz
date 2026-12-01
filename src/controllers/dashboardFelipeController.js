@@ -1,7 +1,7 @@
 var dashboardFelipeModel = require("../models/dashboardFelipeModel");
 
 var PERIODOS_DISCO = {
-    "24h": { horas: 24, bucketSegundos: 10 * 60 },
+    "24h": { horas: 24, bucketSegundos: 60 },
     "7d": { horas: 7 * 24, bucketSegundos: 60 * 60 },
     "30d": { horas: 30 * 24, bucketSegundos: 4 * 60 * 60 }
 };

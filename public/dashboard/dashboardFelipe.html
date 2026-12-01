@@ -77,10 +77,10 @@
                 <div class="kpi-detalhe" id="kpiUsoDetalhe"></div>
             </article>
 
-            <article class="kpi disco-kpi status-neutro" id="cardDias">
-                <div class="kpi-rotulo">Dias até encher</div>
-                <div class="kpi-valor" id="kpiDias">—</div>
-                <div class="kpi-detalhe" id="kpiDiasDetalhe"></div>
+            <article class="kpi disco-kpi status-neutro" id="cardTransferencia">
+                <div class="kpi-rotulo">Taxa de transferência</div>
+                <div class="kpi-valor" id="kpiTransferencia">—</div>
+                <div class="kpi-detalhe" id="kpiTransferenciaDetalhe"></div>
             </article>
 
             <article class="kpi disco-kpi status-neutro" id="cardLatencia">
@@ -95,14 +95,14 @@
             <div class="painel">
                 <div class="cabecalho-painel">
                     <div>
-                        <h2>Uso do disco e previsão</h2>
-                        <p>Histórico de ocupação e projeção até o limite.</p>
+                        <h2>Uso do disco e limites</h2>
+                        <p>Histórico de ocupação e limites configurados.</p>
                     </div>
                     <span id="periodoUso">—</span>
                 </div>
                 <div class="area-grafico disco-grafico">
                     <canvas id="graficoUso" role="img"
-                        aria-label="Gráfico do uso do disco ao longo do tempo, com linha de projeção e limites de atenção e crítico"></canvas>
+                        aria-label="Gráfico do uso do disco ao longo do tempo, com limites de atenção e crítico"></canvas>
                     <p class="estado-vazio-grafico" id="vazioUso" hidden>Ainda não há capturas de uso de disco para este servidor.</p>
                 </div>
             </div>
