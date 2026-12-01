@@ -1,6 +1,3 @@
-
-/* Filtros da dashboard */
-
 .filtros-cpu {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -35,8 +32,6 @@
     outline: 2px solid var(--dashboard-azul-claro);
 }
 
-/* Indicadores */
-
 .dashboard-cpu .kpis-cpu {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     margin-top: 16px;
@@ -50,13 +45,9 @@
     font-size: clamp(26px, 3vw, 38px);
 }
 
-/* Gráfico principal */
-
 .historico-cpu {
     height: 300px;
 }
-
-/* Painéis complementares */
 
 .paineis-cpu {
     display: grid;
@@ -83,8 +74,6 @@
     position: relative;
     height: 250px;
 }
-
-/* Informações do processador */
 
 .info-processador {
     display: flex;
@@ -115,19 +104,10 @@
     border-bottom: none;
 }
 
-/* Avisos do protótipo */
-
-.aviso-demonstracao {
-    color: var(--dashboard-texto-suave);
-    font-size: 12px;
-}
-
 .dashboard-cpu .botao-topo:disabled {
     opacity: 0.65;
     cursor: not-allowed;
 }
-
-/* Responsividade */
 
 @media (max-width: 1300px) {
 
