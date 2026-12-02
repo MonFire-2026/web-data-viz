@@ -18,7 +18,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error("Erro ao consultar máquinas.");
             }
 
-            const maquinas = await resposta.json();
+            const maquinas = (await resposta.json()).filter(function (maquina) {
+                return maquina.situacao === "ATIVA";
+            });
             const filtroMaquina = document.getElementById("filtroMaquina");
 
             filtroMaquina.innerHTML = "";
@@ -33,7 +35,8 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (maquinas.length === 0) {
-                console.error("Nenhuma máquina cadastrada.");
+                document.getElementById("alerta").textContent =
+                    "Nenhuma máquina ativa disponível para monitoramento.";
                 return false;
             }
 
@@ -445,7 +448,7 @@ function formatarVelocidade(valor) {
 
             descricao.textContent =
                 `Taxa de ocorrências: ${taxaFormatada}%`;
-
+''
             kpi.style.background =
                 "linear-gradient(110deg, #087443, #16a765)";
 
