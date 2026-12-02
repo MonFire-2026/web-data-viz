@@ -564,35 +564,6 @@
     }
 }
 
-@media (min-width: 1200px) {
-    #menuLinksHeader {
-        width: 52%;
-    }
-
-    #menuLinksHeader ul {
-        justify-content: center;
-        gap: 22px;
-    }
-
-    #menuLinksHeader ul li {
-        width: auto;
-        white-space: nowrap;
-    }
-
-    #menuLinksHeader ul li a {
-        font-size: 14px;
-    }
-}
-
-@media (max-width: 1199px) {
-    #menuLinksHeader ul {
-        height: auto;
-        min-height: 45dvh;
-        padding: 20px 5%;
-        gap: 14px;
-    }
-}
-
 @media (max-width: 991px) {
     .tm-duplaInterna {
         grid-template-columns: minmax(0, 1fr);
