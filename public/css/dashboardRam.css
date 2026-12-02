@@ -87,9 +87,18 @@
     gap: 8px;
 }
 
-/* ---------- Seção com um único painel ---------- */
-.graficos-gerenciais.ram-uma-coluna {
-    grid-template-columns: minmax(0, 1fr);
+/* ---------- Gráfico e pressão visíveis lado a lado ---------- */
+.ram-paineis-principais {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+    align-items: stretch;
+    gap: 20px;
+    max-width: 1380px;
+    margin-top: 28px;
+}
+
+.ram-paineis-principais > .painel {
+    margin-top: 0;
 }
 
 /* ---------- Altura fixa do gráfico de evolução ----------
@@ -99,8 +108,8 @@
    dashboard.css antigo (com o bloco de RAM) ainda estiver em uso. */
 .area-grafico.grafico-executivo-principal {
     position: relative;
-    height: 360px;
-    max-height: 360px;
+    height: 250px;
+    max-height: 250px;
     overflow: hidden;
 }
 
@@ -182,6 +191,12 @@
     }
 }
 
+@media (max-width: 1100px) {
+    .ram-paineis-principais {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @media (max-width: 640px) {
     .ram-topo-acoes {
         width: 100%;
@@ -214,5 +229,13 @@
 
 .nav a:hover {
     transform: none;
+}
+
+html {
+    scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+    display: none;
 }
 

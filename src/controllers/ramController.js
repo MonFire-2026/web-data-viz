@@ -11,7 +11,7 @@ function lerIdEmpresa(req, res) {
 }
 
 function arredondar(valor) {
-    return valor === null || valor === undefined ? 0 : Number(Number(valor).toFixed(2));
+    return valor === null || valor === undefined ? 0 : Number(Number(valor).toFixed(6));
 }
 
 // GET /ram/resumo/:idEmpresa  -> mesmo objeto que o dashboardRam.html esperava
