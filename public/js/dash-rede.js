@@ -474,7 +474,39 @@ function formatarVelocidade(valor) {
     }
 
 
-    // Carrega os dados da API
+        // Atualiza toda a dashboard
+    function atualizarDashboard() {
+
+        if (!dadosRede || !dadosRede.historico) {
+            console.error("Histórico de rede indisponível.");
+            return;
+        }
+
+        const historico = dadosRede.historico;
+
+        // Aplica o filtro de período
+        const recebidos = filtrarPorPeriodo(
+            historico.recebimento || []
+        );
+
+        const enviados = filtrarPorPeriodo(
+            historico.envio || []
+        );
+
+        // Atualiza os indicadores principais
+        atualizarIndicadores(recebidos, enviados);
+
+        // Atualiza os gráficos
+        atualizarGraficoTransferencia(recebidos, enviados);
+
+        atualizarGraficoComparativo(recebidos, enviados);
+
+        // Atualiza os picos
+        atualizarPicos(recebidos, enviados);
+
+        // Atualiza a saúde da rede
+        atualizarStatus();
+    }
     
     // Carrega os dados da API
     async function carregarDashboard() {
