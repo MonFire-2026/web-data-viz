@@ -21,6 +21,15 @@ document.addEventListener("DOMContentLoaded", function () {
             const maquinas = (await resposta.json()).filter(function (maquina) {
                 return maquina.situacao === "ATIVA";
             });
+
+            // Começa pela máquina que recebeu capturas mais recentemente;
+            // podem existir máquinas de demonstração ativas sem dados.
+            maquinas.sort(function (a, b) {
+                const capturaA = Date.parse(a.ultimaCaptura || "") || 0;
+                const capturaB = Date.parse(b.ultimaCaptura || "") || 0;
+                return capturaB - capturaA;
+            });
+
             const filtroMaquina = document.getElementById("filtroMaquina");
 
             filtroMaquina.innerHTML = "";
