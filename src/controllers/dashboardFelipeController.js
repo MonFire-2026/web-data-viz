@@ -6,7 +6,7 @@ var relatorioEmAndamento = false;
 var INTERVALO_MINIMO_RELATORIO_MS = 60 * 1000;
 
 var PERIODOS_DISCO = {
-    "24h": { horas: 24, bucketSegundos: 60 },
+    "24h": { horas: 24, bucketSegundos: 15 },
     "7d": { horas: 7 * 24, bucketSegundos: 60 * 60 },
     "30d": { horas: 30 * 24, bucketSegundos: 4 * 60 * 60 }
 };

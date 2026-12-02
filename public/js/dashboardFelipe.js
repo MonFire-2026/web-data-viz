@@ -15,7 +15,7 @@
 
     var COR = { azul: '#1a2438', vermelho: '#d62222', ambar: '#e0a100', verde: '#1b7a43' };
     var HORA = 3600 * 1000;
-    var INTERVALO_ATUALIZACAO_MS = 5000;
+    var INTERVALO_ATUALIZACAO_MS = 15000;
 
     // Regras de status (ajuste aqui se a equipe definir outros limites)
     var LIMITES = {
@@ -187,7 +187,22 @@
         return ticks;
     }
 
-    function eixoX(min, max) {
+    function marcadoresCaptura(lista, limite) {
+        var horarios = Array.from(new Set(lista.map(function (ponto) { return ponto.x; })))
+            .sort(function (a, b) { return a - b; });
+        var intervalo = horarios.length > 1 ? horarios[horarios.length - 1] - horarios[0] : 0;
+        limite = limite || (intervalo <= 2 * 60 * 1000 ? 9
+            : (intervalo <= 10 * 60 * 1000 ? 13 : 7));
+        if (horarios.length <= limite) return horarios;
+
+        var selecionados = [];
+        for (var i = 0; i < limite; i++) {
+            selecionados.push(horarios[Math.round(i * (horarios.length - 1) / (limite - 1))]);
+        }
+        return selecionados;
+    }
+
+    function eixoX(min, max, horariosCaptura) {
         var curto = (max - min) <= 36 * HORA;
         return {
             type: 'linear',
@@ -195,7 +210,9 @@
             max: max,
             grid: { display: false },
             afterBuildTicks: function (escala) {
-                escala.ticks = gerarTicks(escala.min, escala.max).map(function (v) { return { value: v }; });
+                var marcadores = horariosCaptura && horariosCaptura.length
+                    ? horariosCaptura : gerarTicks(escala.min, escala.max);
+                escala.ticks = marcadores.map(function (v) { return { value: v }; });
             },
             ticks: {
                 maxRotation: 0,
@@ -203,7 +220,10 @@
                     var d = new Date(valor);
                     return curto
                         ? doisDigitos(d.getHours()) + ':' + doisDigitos(d.getMinutes())
-                        : doisDigitos(d.getDate()) + '/' + doisDigitos(d.getMonth() + 1);
+                            + ':' + doisDigitos(d.getSeconds())
+                        : [doisDigitos(d.getDate()) + '/' + doisDigitos(d.getMonth() + 1),
+                            doisDigitos(d.getHours()) + ':' + doisDigitos(d.getMinutes())
+                                + ':' + doisDigitos(d.getSeconds())];
                 }
             }
         };
@@ -292,7 +312,7 @@
                     }
                 },
                 scales: {
-                    x: eixoX(primeiroX, xMax),
+                    x: eixoX(primeiroX, xMax, marcadoresCaptura(serie)),
                     y: {
                         min: 0, max: 100,
                         grid: { color: '#e2e5ea' },
@@ -312,6 +332,11 @@
         var todos = leitura.concat(escrita);
         var min = Math.min.apply(null, todos.map(function (p) { return p.x; }));
         var max = Math.max.apply(null, todos.map(function (p) { return p.x; }));
+        var intervaloSerie = max - min;
+        var margemDireita = intervaloSerie > 0
+            ? Math.max(intervaloSerie * 0.04, 1000)
+            : 60 * 1000;
+        var xMax = max + margemDireita;
 
         function conjunto(rotulo, dados, cor, preenchimento) {
             return {
@@ -340,7 +365,7 @@
                     }
                 },
                 scales: {
-                    x: eixoX(min, Math.max(max, min + HORA)),
+                    x: eixoX(min, xMax, marcadoresCaptura(todos)),
                     y: {
                         beginAtZero: true,
                         grid: { color: '#e2e5ea' },
