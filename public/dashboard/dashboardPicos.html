@@ -10,7 +10,8 @@
     <link rel="stylesheet" href="../css/dashboardPicos.css">
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4.3.2/build/index.umd.min.js"></script>
 </head>
 
 <body>
@@ -55,18 +56,20 @@
 
             <div class="acoes-picos">
                 <div class="filtros-picos" aria-label="Filtros da análise">
-                    <label>
-                        <span>Servidor</span>
-                        <select id="filtroMaquina" aria-label="Filtrar por servidor">
-                            <option value="0">Todas as máquinas</option>
-                        </select>
-                    </label>
+                    <div class="filtro-maquinas-picos">
+                        <span class="rotulo-filtro-picos">Máquinas</span>
+                        <details id="menuMaquinasPicos">
+                            <summary id="resumoMaquinasPicos">Todas as máquinas</summary>
+                            <div class="opcoes-maquinas-picos" id="filtroMaquina" role="group" aria-label="Selecionar máquinas">
+                                <label><input type="checkbox" data-todas-maquinas checked> Todas as máquinas</label>
+                            </div>
+                        </details>
+                    </div>
 
                     <label>
-                        <span>Componente</span>
+                        <span>Métrica</span>
                         <select id="filtroComponente">
-                            <option value="">Todos</option>
-                            <option value="CPU_USO">CPU</option>
+                            <option value="CPU_USO" selected>CPU</option>
                             <option value="RAM_USO">RAM</option>
                             <option value="DISCO_USO">Disco</option>
                             <option value="REDE_RECEBIDA">Rede recebida</option>
@@ -100,17 +103,16 @@
                 </header>
 
                 <div class="campos-relatorio-picos">
+                    <div class="campo-relatorio-maquinas">
+                        <span>Máquinas</span>
+                        <div class="opcoes-relatorio-maquinas" id="relatorioMaquina" role="group" aria-label="Selecionar máquinas para o relatório">
+                            <label><input type="checkbox" data-todas-maquinas checked> Todas as máquinas</label>
+                        </div>
+                    </div>
                     <label>
-                        <span>Servidor</span>
-                        <select id="relatorioMaquina">
-                            <option value="0">Todas as máquinas</option>
-                        </select>
-                    </label>
-                    <label>
-                        <span>Componente</span>
+                        <span>Métrica</span>
                         <select id="relatorioComponente">
-                            <option value="">Todos</option>
-                            <option value="CPU_USO">CPU</option>
+                            <option value="CPU_USO" selected>CPU</option>
                             <option value="RAM_USO">RAM</option>
                             <option value="DISCO_USO">Disco</option>
                             <option value="REDE_RECEBIDA">Rede recebida</option>
@@ -188,9 +190,9 @@
                         <h3>Qual máquina precisa de atenção primeiro?</h3>
                         <p id="respostaMaquina">Analisando o histórico...</p>
                     </article>
-                    <article>
-                        <h3>Qual componente mais contribui para o estresse?</h3>
-                        <p id="respostaComponente">Analisando o histórico...</p>
+                    <article class="resposta-operacional-curta">
+                        <h3>Leitura operacional</h3>
+                        <p id="respostaOperacional">Analisando a distribuição das leituras...</p>
                     </article>
                     <article>
                         <h3>O cenário está melhorando ou piorando?</h3>
@@ -201,41 +203,33 @@
         </section>
 
         <section class="grade-picos-principal">
-            <article class="painel">
+            <article class="painel painel-boxplot-picos">
                 <div class="cabecalho-painel-picos">
                     <div>
-                        <h2>Evolução das ocorrências</h2>
-                        <p>Leituras diárias que alcançaram os limites definidos.</p>
+                        <h2>Distribuição por máquina</h2>
+                        <p>Comparação das leituras da métrica escolhida no período.</p>
                     </div>
                 </div>
-                <div class="area-grafico-picos">
-                    <canvas id="graficoEvolucao"></canvas>
+                <div class="area-grafico-picos area-boxplot-picos">
+                    <canvas id="graficoBoxplot" aria-label="Boxplot comparativo por máquina"></canvas>
                 </div>
+                <p class="estado-boxplot-picos" id="estadoBoxplotPicos" role="status"></p>
+                <details class="como-ler-boxplot-picos">
+                    <summary>Como ler o boxplot</summary>
+                    <p>A linha dentro da caixa é a mediana (valor típico). A caixa mostra os 50% centrais das leituras: do primeiro ao terceiro quartil. Os bigodes alcançam os valores observados dentro de 1,5 vez a distância entre os quartis. Pontos além dos bigodes são estatisticamente atípicos; isso, sozinho, não significa alerta do MonFire.</p>
+                </details>
             </article>
-
-            <article class="painel">
+            <article class="painel painel-analise-boxplot-picos">
                 <div class="cabecalho-painel-picos">
                     <div>
-                        <h2>Origem do estresse</h2>
-                        <p>Participação de cada componente nas ocorrências.</p>
+                        <h2>Interpretação operacional</h2>
+                        <p>Distribuição, variabilidade e limites configurados.</p>
                     </div>
                 </div>
-                <div class="area-grafico-picos">
-                    <canvas id="graficoComponentesPicos"></canvas>
+                <div id="analiseBoxplotPicos" class="analise-boxplot-picos">
+                    <p>Selecione filtros para analisar as leituras.</p>
                 </div>
             </article>
-        </section>
-
-        <section class="painel painel-ranking-picos">
-            <div class="cabecalho-painel-picos">
-                <div>
-                    <h2>Máquinas com maior recorrência</h2>
-                    <p>Servidores que mais permaneceram em atenção ou estado crítico no período.</p>
-                </div>
-            </div>
-            <div class="area-grafico-ranking">
-                <canvas id="graficoMaquinasPicos"></canvas>
-            </div>
         </section>
 
         <p class="status-dashboard" id="statusPicos" role="status" aria-live="polite"></p>

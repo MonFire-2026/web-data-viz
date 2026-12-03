@@ -55,6 +55,79 @@
     outline: 2px solid rgba(51, 68, 95, 0.18);
 }
 
+.filtro-maquinas-picos {
+    display: grid;
+    gap: 7px;
+    min-width: 190px;
+    color: var(--dashboard-texto-suave);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.filtro-maquinas-picos details {
+    position: relative;
+}
+
+.filtro-maquinas-picos summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 42px;
+    padding: 0 14px;
+    color: var(--dashboard-texto);
+    background: var(--dashboard-superficie);
+    border: 1px solid var(--dashboard-borda);
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.filtro-maquinas-picos summary::-webkit-details-marker { display: none; }
+.filtro-maquinas-picos summary::after { content: '⌄'; margin-left: 16px; }
+
+.opcoes-maquinas-picos,
+.opcoes-relatorio-maquinas {
+    display: grid;
+    gap: 9px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 12px;
+    color: var(--dashboard-texto);
+    background: #fff;
+    border: 1px solid var(--dashboard-borda);
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.opcoes-maquinas-picos {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 5px);
+    left: 0;
+    width: max(100%, 230px);
+    box-shadow: 0 12px 28px rgba(29, 41, 61, 0.16);
+}
+
+.opcoes-maquinas-picos label,
+.opcoes-relatorio-maquinas label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.opcoes-maquinas-picos label:first-child,
+.opcoes-relatorio-maquinas label:first-child {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--dashboard-borda);
+    font-weight: 700;
+}
+
+.opcoes-maquinas-picos input,
+.opcoes-relatorio-maquinas input { accent-color: var(--dashboard-azul); }
+
+.rotulo-filtro-picos { color: var(--dashboard-texto-suave); }
+
 .botao-relatorio-picos,
 .botao-confirmar-relatorio {
     min-height: 42px;
@@ -147,6 +220,14 @@
     font-weight: 700;
 }
 
+.campos-relatorio-picos .campo-relatorio-maquinas {
+    display: grid;
+    gap: 7px;
+    color: var(--dashboard-texto-suave);
+    font-size: 14px;
+    font-weight: 700;
+}
+
 .campos-relatorio-picos select {
     width: 100%;
     min-height: 44px;
@@ -201,7 +282,6 @@
 
 .painel-mapa-picos,
 .painel-respostas-picos,
-.painel-ranking-picos,
 .grade-picos-principal .painel {
     padding: 24px;
 }
@@ -326,13 +406,12 @@
 
 .grade-picos-principal {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.85fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 22px;
     margin-top: 24px;
 }
 
-.grade-picos-principal .painel,
-.painel-ranking-picos {
+.grade-picos-principal .painel {
     margin-top: 0;
 }
 
@@ -341,14 +420,65 @@
     height: 310px;
 }
 
-.painel-ranking-picos {
-    margin-top: 24px;
+.grade-picos-principal {
+    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.85fr);
 }
 
-.area-grafico-ranking {
-    position: relative;
-    height: 280px;
+.area-boxplot-picos { height: 350px; }
+
+.estado-boxplot-picos {
+    min-height: 20px;
+    margin: 8px 0 0;
+    color: var(--dashboard-texto-suave);
+    font-size: 13px;
 }
+
+.como-ler-boxplot-picos {
+    margin-top: 12px;
+    color: var(--dashboard-texto-suave);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.como-ler-boxplot-picos summary {
+    width: fit-content;
+    color: var(--dashboard-azul);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.como-ler-boxplot-picos p { margin: 9px 0 0; }
+
+.analise-boxplot-picos {
+    display: grid;
+    gap: 12px;
+    max-height: 430px;
+    overflow-y: auto;
+}
+
+.analise-boxplot-picos article {
+    padding: 14px;
+    background: linear-gradient(145deg, #f8fafc, #fff);
+    border: 1px solid var(--dashboard-borda);
+    border-radius: 10px;
+}
+
+.analise-boxplot-picos h3 {
+    margin: 0 0 8px;
+    color: var(--dashboard-azul);
+    font-size: 16px;
+}
+
+.analise-boxplot-picos p {
+    margin: 0 0 7px;
+    color: var(--dashboard-texto-suave);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.analise-boxplot-picos p:last-child { margin-bottom: 0; }
+
+.resposta-operacional-curta { border-top: 0 !important; }
 
 .dashboard-picos .status-dashboard {
     min-height: 24px;
@@ -360,10 +490,6 @@
 @media (max-width: 1180px) {
     .dashboard-picos .kpis-picos {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .grade-picos-principal {
-        grid-template-columns: 1fr;
     }
 
     .contexto-picos {
@@ -403,6 +529,8 @@
     .grade-respostas-picos {
         grid-template-columns: 1fr;
     }
+
+    .grade-picos-principal { grid-template-columns: 1fr; }
 
     .legenda-calor {
         align-self: flex-start;
