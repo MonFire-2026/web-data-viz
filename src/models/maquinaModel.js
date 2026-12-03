@@ -1,5 +1,48 @@
 var database = require("../database/config");
 
+var CODIGOS_DISCO_AUTOMATICOS = [
+    "DISCO_USO", "DISCO_TOTAL", "DISCO_DISPONIVEL", "DISCO_EM_USO",
+    "DISCO_LEITURA", "DISCO_ESCRITA", "DISCO_LATENCIA"
+];
+
+async function ativarMetricasDiscoAutomaticas(transacao, idMaquina) {
+    var codigos = CODIGOS_DISCO_AUTOMATICOS.map(function () { return "?"; }).join(", ");
+
+    await transacao.executar(`
+        INSERT INTO configuracao_maquina (fk_maquina, fk_componente, ativa)
+        SELECT ?, comp.id, 1
+        FROM componente AS comp
+        INNER JOIN tipo_componente AS tc ON tc.id = comp.fk_tipo_componente
+        WHERE comp.status_atividade = 1
+            AND tc.codigo IN (${codigos})
+        ON DUPLICATE KEY UPDATE ativa = 1;
+    `, [idMaquina].concat(CODIGOS_DISCO_AUTOMATICOS));
+
+    // Limites padrão do uso do disco; limites definidos pelo formulário são preservados.
+    await transacao.executar(`
+        INSERT INTO metrica_alerta (fk_configuracao_maquina, fk_nivel_alerta, limite)
+        SELECT cm.id, na.id,
+            CASE na.estado
+                WHEN 'Atenção' THEN 75
+                WHEN 'Crítico' THEN 90
+            END
+        FROM configuracao_maquina AS cm
+        INNER JOIN componente AS comp ON comp.id = cm.fk_componente
+        INNER JOIN tipo_componente AS tc ON tc.id = comp.fk_tipo_componente
+        CROSS JOIN nivel_alerta AS na
+        WHERE cm.fk_maquina = ?
+            AND cm.ativa = 1
+            AND tc.codigo = 'DISCO_USO'
+            AND na.estado IN ('Atenção', 'Crítico')
+            AND NOT EXISTS (
+                SELECT 1
+                FROM metrica_alerta AS existente
+                WHERE existente.fk_configuracao_maquina = cm.id
+                    AND existente.fk_nivel_alerta = na.id
+            );
+    `, [idMaquina]);
+}
+
 function listarPorEmpresa(idEmpresa) {
     var instrucaoSql = `
         SELECT
@@ -173,6 +216,8 @@ function cadastrarPendente(nome, idEmpresa, codigoHash, codigoExpiraEm, metricas
                 );
         `, [resultadoMaquina.insertId, resultadoMaquina.insertId]);
 
+        await ativarMetricasDiscoAutomaticas(transacao, resultadoMaquina.insertId);
+
         return resultadoMaquina;
     });
 }
@@ -210,8 +255,8 @@ function listarConfiguracao(idMaquina) {
         INNER JOIN componente AS comp ON comp.id = cm.fk_componente
         INNER JOIN tipo_componente AS tc ON tc.id = comp.fk_tipo_componente
         INNER JOIN metrica_componente AS mc ON mc.id = tc.fk_metrica_componente
-        INNER JOIN metrica_alerta AS ma ON ma.fk_configuracao_maquina = cm.id
-        INNER JOIN nivel_alerta AS na ON na.id = ma.fk_nivel_alerta
+        LEFT JOIN metrica_alerta AS ma ON ma.fk_configuracao_maquina = cm.id
+        LEFT JOIN nivel_alerta AS na ON na.id = ma.fk_nivel_alerta
         WHERE cm.fk_maquina = ?
             AND cm.ativa = 1
             AND comp.status_atividade = 1
@@ -262,6 +307,8 @@ function atualizarConfiguracao(idMaquina, metricas) {
                 metrica.limiteCritico
             ]);
         }
+
+        await ativarMetricasDiscoAutomaticas(transacao, idMaquina);
     });
 }
 
