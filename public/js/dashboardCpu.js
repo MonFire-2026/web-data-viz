@@ -194,7 +194,7 @@ const graficoEstados = new Chart(
                 callbacks: {
                     label: contexto =>
                         contexto.label + ': ' +
-                        contexto.raw + '%'
+                        Number(contexto.raw).toFixed(1) + '%'
                 }
             }
         }
@@ -204,11 +204,71 @@ const graficoEstados = new Chart(
 
 });
 
+
 const ID_EMPRESA_ATUAL = Number(sessionStorage.ID_EMPRESA);
+
 const seletorServidor = document.getElementById('servidor');
+const seletorPeriodo = document.getElementById('periodo');
 
-// Carregar servidores cadastrados
+const kpiUsoAtual = document.getElementById('kpiUsoAtual');
+const kpiMedia = document.getElementById('kpiMedia');
+const kpiPico = document.getElementById('kpiPico');
+const kpiTempoCritico = document.getElementById('kpiTempoCritico');
 
+// Identifica a consulta mais recente para evitar que
+// respostas antigas sobrescrevam os dados da tela.
+let ultimaRequisicaoCpu = 0;
+
+
+// Formata valores percentuais das KPIs.
+function formatarPercentual(valor) {
+
+    if (valor === null || valor === undefined) {
+        return '—';
+    }
+
+    const numero = Number(valor);
+
+    if (!Number.isFinite(numero)) {
+        return '—';
+    }
+
+    return numero.toFixed(1) + '%';
+}
+
+function formatarTempoCritico(segundos) {
+
+    if (segundos === null || segundos === undefined) {
+        return '—';
+    }
+
+    const total = Math.max(0, Math.floor(Number(segundos)));
+
+    if (!Number.isFinite(total)) {
+        return '—';
+    }
+
+    const dias = Math.floor(total / 86400);
+    const horas = Math.floor((total % 86400) / 3600);
+    const minutos = Math.floor((total % 3600) / 60);
+    const segundosRestantes = total % 60;
+
+    if (dias > 0) {
+        return `${dias}d ${horas}h ${minutos}min`;
+    }
+
+    if (horas > 0) {
+        return `${horas}h ${minutos}min`;
+    }
+
+    if (minutos > 0) {
+        return `${minutos}min ${segundosRestantes}s`;
+    }
+
+    return `${segundosRestantes}s`;
+}
+
+// Carregar servidores cadastrados.
 async function carregarServidores() {
 
     try {
@@ -238,7 +298,6 @@ async function carregarServidores() {
             opcao.textContent = maquina.nome;
 
             seletorServidor.appendChild(opcao);
-
         });
 
         seletorServidor.disabled = maquinas.length === 0;
@@ -246,127 +305,211 @@ async function carregarServidores() {
     } catch (erro) {
 
         console.error('Erro ao carregar servidores:', erro);
-
     }
 }
 
-// Limpar visualizações ao trocar de servidor
 
+// Limpar os dados quando a máquina ou período mudar.
 function limparDadosCpu() {
 
-    document.getElementById('kpiUsoAtual').textContent = '—';
+    kpiUsoAtual.textContent = '—';
+    kpiMedia.textContent = '—';
+    kpiPico.textContent = '—';
+    kpiTempoCritico.textContent = '—';
 
     graficoHistoricoCpu.data.labels = [];
+    graficoEstados.data.datasets[0].data = [];
+    graficoEstados.update();
 
     graficoHistoricoCpu.data.datasets.forEach(dataset => {
         dataset.data = [];
     });
 
     graficoHistoricoCpu.update();
-
 }
 
-// Consultar capturas reais de CPU
 
+// Montar o histórico com os dados do período.
+function atualizarHistoricoCpu(historico) {
+
+    const periodo = seletorPeriodo.value;
+
+    graficoHistoricoCpu.data.labels = historico.map(captura => {
+
+        const data = new Date(captura.momento);
+
+        if (periodo === '24h' || periodo === '7d') {
+            return data.toLocaleString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        return data.toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+    });
+
+    // Utilização média em cada intervalo do gráfico.
+    graficoHistoricoCpu.data.datasets[0].data =
+        historico.map(captura => Number(captura.valor));
+
+    // Limite de atenção.
+    graficoHistoricoCpu.data.datasets[1].data =
+        historico.map(captura =>
+            captura.limiteAtencao == null
+                ? null
+                : Number(captura.limiteAtencao)
+        );
+
+    // Limite crítico.
+    graficoHistoricoCpu.data.datasets[2].data =
+        historico.map(captura =>
+            captura.limiteCritico == null
+                ? null
+                : Number(captura.limiteCritico)
+        );
+
+    graficoHistoricoCpu.update('none');
+}
+
+function atualizarGraficoEstados(estados) {
+
+    const normal = Number(estados?.normal || 0);
+    const atencao = Number(estados?.atencao || 0);
+    const critico = Number(estados?.critico || 0);
+
+    const total = normal + atencao + critico;
+
+    if (total <= 0) {
+        graficoEstados.data.datasets[0].data = [];
+        graficoEstados.update();
+        return;
+    }
+
+    const percentuais = [
+        (normal / total) * 100,
+        (atencao / total) * 100,
+        (critico / total) * 100
+    ];
+
+    graficoEstados.data.datasets[0].data = percentuais;
+
+    graficoEstados.update('none');
+}
+
+// Consultar dados reais da CPU.
 async function atualizarCpu() {
 
     const idMaquina = Number(seletorServidor.value);
 
     if (!idMaquina) return;
 
+    const periodo = seletorPeriodo.value;
+    const numeroRequisicao = ++ultimaRequisicaoCpu;
+
     try {
 
-        const resposta = await fetch(
-            `/cpu/capturas/${idMaquina}?idEmpresa=${ID_EMPRESA_ATUAL}`,
-            { cache: 'no-store' }
-        );
+        // A consulta antiga continua responsável
+        // pelo indicador de utilização atual.
+        const urlCapturas =
+            `/cpu/capturas/${idMaquina}?idEmpresa=${ID_EMPRESA_ATUAL}`;
 
-        if (!resposta.ok) {
-            throw new Error(await resposta.text());
+        // A nova consulta fornece as estatísticas
+        // e o histórico do período selecionado.
+        const urlAnalise =
+            `/cpu/analise/${idMaquina}?idEmpresa=${ID_EMPRESA_ATUAL}&periodo=${periodo}`;
+
+        const [respostaCapturas, respostaAnalise] =
+            await Promise.all([
+                fetch(urlCapturas, { cache: 'no-store' }),
+                fetch(urlAnalise, { cache: 'no-store' })
+            ]);
+
+        if (!respostaCapturas.ok) {
+            throw new Error(await respostaCapturas.text());
         }
 
-        const capturas = await resposta.json();
+        if (!respostaAnalise.ok) {
+            throw new Error(await respostaAnalise.text());
+        }
 
-        // Evita exibir dados de outro servidor
-        if (idMaquina !== Number(seletorServidor.value)) {
+        const [capturas, analise] = await Promise.all([
+            respostaCapturas.json(),
+            respostaAnalise.json()
+        ]);
+
+        // Ignora respostas que chegaram depois de o usuário
+        // trocar a máquina ou o período.
+        if (
+            numeroRequisicao !== ultimaRequisicaoCpu ||
+            idMaquina !== Number(seletorServidor.value) ||
+            periodo !== seletorPeriodo.value
+        ) {
             return;
         }
 
-        const dados = capturas
-            .filter(captura =>
-                Number(captura.idMaquina) === idMaquina
-            )
-            .sort((a, b) =>
-                new Date(b.momento) - new Date(a.momento)
-            )
-            .slice(0, 30)
-            .reverse();
+        // Utilização atual: última captura registrada.
+        if (capturas.length > 0) {
 
-        if (dados.length === 0) {
-            limparDadosCpu();
-            return;
+            const ultimaCaptura = capturas[0];
+
+            kpiUsoAtual.textContent =
+                formatarPercentual(ultimaCaptura.valor);
+
+        } else {
+
+            kpiUsoAtual.textContent = '—';
         }
 
-        const ultimaCaptura = dados[dados.length - 1];
+        // Média e pico do período selecionado.
+        kpiMedia.textContent = formatarPercentual(analise.media);
 
-        // KPI de utilização atual
+        kpiPico.textContent = formatarPercentual(analise.pico);
 
-        document.getElementById('kpiUsoAtual').textContent =
-            Number(ultimaCaptura.valor).toFixed(1) + '%';
+        kpiTempoCritico.textContent = formatarTempoCritico(analise.segundosCriticos);
 
-        // Horários do gráfico
-
-        graficoHistoricoCpu.data.labels = dados.map(captura =>
-            new Date(captura.momento)
-                .toLocaleTimeString('pt-BR')
-        );
-
-        // Utilização real da CPU
-
-        graficoHistoricoCpu.data.datasets[0].data =
-            dados.map(captura => Number(captura.valor));
-
-        // Limite de atenção
-
-        graficoHistoricoCpu.data.datasets[1].data =
-            dados.map(captura =>
-                captura.limiteAtencao == null
-                    ? null
-                    : Number(captura.limiteAtencao)
-            );
-
-        // Limite crítico
-
-        graficoHistoricoCpu.data.datasets[2].data =
-            dados.map(captura =>
-                captura.limiteCritico == null
-                    ? null
-                    : Number(captura.limiteCritico)
-            );
-
-        graficoHistoricoCpu.update('none');
+        // Histórico agrupado do período.
+        atualizarHistoricoCpu(analise.historico || []);
+        atualizarGraficoEstados(analise.estados);
 
     } catch (erro) {
 
-        console.error('Erro ao consultar CPU:', erro);
-
+        // Evita mostrar erro de uma consulta já substituída.
+        if (numeroRequisicao === ultimaRequisicaoCpu) {
+            console.error('Erro ao consultar CPU:', erro);
+        }
     }
 }
 
-// Atualizar ao selecionar outro servidor
 
+// Atualizar ao selecionar outro servidor.
 seletorServidor.addEventListener('change', () => {
+
+    ultimaRequisicaoCpu++;
 
     limparDadosCpu();
     atualizarCpu();
-
 });
 
-// Inicialização
 
+// Atualizar ao mudar o período.
+seletorPeriodo.addEventListener('change', () => {
+
+    ultimaRequisicaoCpu++;
+
+    limparDadosCpu();
+    atualizarCpu();
+});
+
+
+// Inicialização.
 carregarServidores();
 
-// Atualização automática a cada 5 segundos
 
+// Atualização automática a cada 5 segundos.
 setInterval(atualizarCpu, 5000);
-
