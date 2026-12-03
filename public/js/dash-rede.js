@@ -8,7 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let graficoTransferencia = null;
     let graficoComparativo = null;
-
     // Busca as máquinas cadastradas na empresa
     async function carregarMaquinas() {
         try {
@@ -565,24 +564,23 @@ function formatarVelocidade(valor) {
 
     document.getElementById("botaoRelatorioRede").addEventListener("click", async function () {
         const botao = this;
-        const status = document.getElementById("statusRelatorioRede");
         if (!idMaquina) {
-            status.textContent = "Selecione uma máquina com capturas de rede.";
+            window.alert("Selecione uma máquina com capturas de rede.");
             return;
         }
+
         botao.disabled = true;
-        status.textContent = "Gerando PDF e enviando ao Slack…";
         const periodo = document.getElementById("filtroPeriodo").value;
         try {
             const resposta = await fetch(
-                `/dashboardFelipe/rede/${idMaquina}/relatorio?idEmpresa=${encodeURIComponent(idEmpresa)}&periodo=${encodeURIComponent(periodo)}`,
+                `/rede/relatorios/${idMaquina}?idEmpresa=${encodeURIComponent(idEmpresa)}&periodo=${encodeURIComponent(periodo)}`,
                 { method: "POST" }
             );
             const resultado = await resposta.json().catch(function () { return {}; });
             if (!resposta.ok) throw new Error(resultado.mensagem || "Não foi possível enviar o relatório.");
-            status.textContent = resultado.mensagem;
+            window.alert(resultado.mensagem);
         } catch (erro) {
-            status.textContent = erro.message || "Não foi possível enviar o relatório ao Slack.";
+            window.alert(erro.message || "Não foi possível enviar o relatório ao Slack.");
         } finally {
             botao.disabled = false;
         }

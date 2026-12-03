@@ -1,12 +1,9 @@
 var dashboardFelipeModel = require("../models/dashboardFelipeModel");
-var redeModel = require("../models/redeModel");
 var https = require("https");
 var URL = require("url").URL;
 var ultimoRelatorioEnviadoEm = 0;
 var relatorioEmAndamento = false;
 var INTERVALO_MINIMO_RELATORIO_MS = 60 * 1000;
-var ultimoRelatorioRedeEnviadoEm = 0;
-var relatorioRedeEmAndamento = false;
 
 var PERIODOS_DISCO = {
     "24h": { horas: 24, bucketSegundos: 15 },
@@ -197,7 +194,7 @@ function montarTextoRelatorio(maquina, periodo, resumo) {
     ].join("\n");
 }
 
-function gerarPdfRelatorio(texto, subtitulo) {
+function gerarPdfRelatorio(texto) {
     function limpar(linha) {
         return String(linha).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
             .replace(/[^\x20-\x7E]/g, "?").replace(/([\\()])/g, "\\$1");
@@ -207,18 +204,11 @@ function gerarPdfRelatorio(texto, subtitulo) {
         "q", "0.933 0.945 0.961 rg", "0 0 595 842 re f",
         "0.863 0.149 0.149 rg", "0 778 595 64 re f", "Q",
         "BT", "/F2 20 Tf", "1 1 1 rg", "42 813 Td", "(MonFire) Tj",
-        "/F1 9 Tf", "0 -19 Td", "(" + limpar(subtitulo || "Monitoramento preditivo de servidores - relatorio de disco") + ") Tj", "ET"
+        "/F1 9 Tf", "0 -19 Td", "(Monitoramento preditivo de servidores - relatorio de disco) Tj", "ET"
     ];
     var y = 748;
     var x = 40;
-    var pagina = 1;
     linhas.forEach(function (linha) {
-        if (y < 48) {
-            comandos.push("BT", "/F1 8 Tf", "0.39 0.45 0.55 rg", "500 24 Td", "(" + pagina + ") Tj", "ET");
-            comandos.push("q", "0.933 0.945 0.961 rg", "0 0 595 842 re f", "Q");
-            y = 790;
-            pagina += 1;
-        }
         if (!linha) { y -= 8; return; }
         if (linha.indexOf("## ") === 0) {
             comandos.push("q", "0.114 0.161 0.239 rg", x + " " + (y - 4) + " 515 22 re f", "Q");
@@ -240,7 +230,6 @@ function gerarPdfRelatorio(texto, subtitulo) {
         }
         y -= 25;
     });
-    comandos.push("BT", "/F1 8 Tf", "0.39 0.45 0.55 rg", "500 24 Td", "(" + pagina + ") Tj", "ET");
     var conteudo = comandos.join("\n");
     var objetos = [
         "<< /Type /Catalog /Pages 2 0 R >>",
@@ -386,91 +375,8 @@ function enviarRelatorioDisco(req, res) {
         });
 }
 
-function enviarRelatorioRede(req, res) {
-    var idMaquina = Number(req.params.idMaquina);
-    var idEmpresa = Number(req.query.idEmpresa);
-    var periodoHoras = Number(req.query.periodo);
-    if (![12, 24, 168, 720].includes(periodoHoras)) periodoHoras = 24;
-    var slackToken = process.env.SLACK_BOT_TOKEN;
-    var slackCanalId = process.env.SLACK_RELATORIO_CHANNEL_ID;
-
-    if (!Number.isInteger(idMaquina) || idMaquina <= 0 || !Number.isInteger(idEmpresa) || idEmpresa <= 0) {
-        return res.status(400).json({ mensagem: "Informe uma máquina e empresa válidas." });
-    }
-    if (!slackToken || !slackCanalId) {
-        return res.status(503).json({ mensagem: "Configure SLACK_BOT_TOKEN e SLACK_RELATORIO_CHANNEL_ID no servidor." });
-    }
-    if (relatorioRedeEmAndamento) {
-        return res.status(429).json({ mensagem: "Já existe um relatório de rede sendo enviado. Aguarde um momento." });
-    }
-    var tempoRestante = INTERVALO_MINIMO_RELATORIO_MS - (Date.now() - ultimoRelatorioRedeEnviadoEm);
-    if (tempoRestante > 0) {
-        return res.status(429).json({ mensagem: "Aguarde " + Math.ceil(tempoRestante / 1000) + " segundos antes de enviar outro relatório." });
-    }
-
-    relatorioRedeEmAndamento = true;
-    dashboardFelipeModel.listarMaquinas(idEmpresa)
-        .then(function (maquinas) {
-            var maquina = maquinas.find(function (item) { return Number(item.id) === idMaquina; });
-            if (!maquina) {
-                var erro = new Error("A máquina não está ativa ou não pertence à empresa selecionada.");
-                erro.status = 404;
-                throw erro;
-            }
-            return redeModel.buscarCapturasRede(idMaquina, idEmpresa, 10000).then(function (capturas) {
-                var limite = Date.now() - periodoHoras * 60 * 60 * 1000;
-                capturas = capturas.filter(function (captura) { return new Date(captura.momento).getTime() >= limite; });
-                if (!capturas.length) {
-                    var semDados = new Error("Não há capturas de rede neste período para gerar o relatório.");
-                    semDados.status = 404;
-                    throw semDados;
-                }
-                return { maquina: maquina, capturas: capturas };
-            });
-        })
-        .then(function (dados) {
-            var periodosTexto = { 12: "últimas 12 horas", 24: "últimas 24 horas", 168: "últimos 7 dias", 720: "últimos 30 dias" };
-            var linhas = [
-                "## Identificação", "Máquina: " + dados.maquina.nome,
-                "Período: " + periodosTexto[periodoHoras],
-                "Capturas incluídas: " + dados.capturas.length,
-                "Última captura: " + new Date(dados.capturas[dados.capturas.length - 1].momento).toLocaleString("pt-BR"),
-                "## Resumo do tráfego"
-            ];
-            ["REDE_RECEBIDA", "REDE_ENVIADA"].forEach(function (codigo) {
-                var lista = dados.capturas.filter(function (item) { return item.codigo === codigo; });
-                var total = lista.reduce(function (soma, item) { return soma + Number(item.valor || 0); }, 0);
-                linhas.push((codigo === "REDE_RECEBIDA" ? "Download" : "Upload") + ": " + total.toFixed(2) + " MB em " + lista.length + " capturas");
-            });
-            linhas.push("## Capturas de rede");
-            dados.capturas.forEach(function (item) {
-                var momento = new Date(item.momento).toLocaleString("pt-BR");
-                linhas.push(momento + " | " + item.codigo + " | " + Number(item.valor).toFixed(2) + " " + (item.unidadeMedida || ""));
-            });
-            linhas.push("## Geração", "Relatório gerado em: " + new Date().toLocaleString("pt-BR"));
-            var texto = linhas.join("\n");
-            var pdf = gerarPdfRelatorio(texto, "Monitoramento de rede - relatório de capturas");
-            var nomeSeguro = String(dados.maquina.nome).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                .replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "servidor";
-            var nomeArquivo = "relatorio-rede-" + nomeSeguro + "-" + Date.now() + ".pdf";
-            return enviarPdfSlack(slackToken, slackCanalId, nomeArquivo, pdf,
-                "Relatório PDF das capturas de rede de " + dados.maquina.nome + " (" + periodosTexto[periodoHoras] + ").");
-        })
-        .then(function () {
-            ultimoRelatorioRedeEnviadoEm = Date.now();
-            relatorioRedeEmAndamento = false;
-            res.status(200).json({ mensagem: "PDF das capturas de rede enviado ao Slack." });
-        })
-        .catch(function (erro) {
-            relatorioRedeEmAndamento = false;
-            console.error("Erro ao gerar ou enviar relatório de rede:", erro.message || erro);
-            res.status(erro.status || 502).json({ mensagem: erro.message || "Não foi possível enviar o relatório de rede." });
-        });
-}
-
 module.exports = {
     listarMaquinas,
     buscarDisco,
-    enviarRelatorioDisco,
-    enviarRelatorioRede
+    enviarRelatorioDisco
 };

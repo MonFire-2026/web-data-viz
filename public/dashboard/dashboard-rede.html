@@ -26,7 +26,7 @@
         crossorigin="anonymous"></script>
 </head>
 
-<body>
+<body class="pagina-dashboard-rede">
 
     <!-- NAVBAR LATERAL -->
     <aside class="sidebar" aria-label="Navegação principal">
@@ -80,7 +80,7 @@
 
 
     <!-- CONTEÚDO PRINCIPAL -->
-    <main class="conteudo">
+    <main class="conteudo conteudo-rede">
 
         <!-- CABEÇALHO -->
         <header class="topo topo-com-acoes">
@@ -120,30 +120,20 @@
 
                 </select>
 
-                <button class="botao-topo botao-relatorio-rede" id="botaoRelatorioRede" type="button">
-                    <i class="fa-solid fa-file-pdf"></i>
-                    <span>Enviar relatório PDF ao Slack</span>
-                </button>
-
             </div>
 
-            <button class="botao-topo" type="button" onclick="abrirChamado()">
-        <i class="fa-solid fa-ticket"></i>
-        <span>Abrir chamado</span>
-    </button>
+            <button class="botao-topo botao-relatorio-rede" id="botaoRelatorioRede" type="button">
+                <i class="fa-solid fa-file-pdf"></i>
+                <span>Enviar relatório PDF ao Slack</span>
+            </button>
 
         </header>
-
 
         <!-- INDICADORES DE REDE -->
         <section class="kpis kpis-rede">
 
             <!-- DOWNLOAD -->
             <article class="kpi kpi-rede">
-
-                <div class="kpi-icone verde">
-                    <i class="fa-solid fa-gauge-high"></i>
-                </div>
 
                 <div class="kpi-rotulo">
                     Velocidade Média (Download)
@@ -158,10 +148,6 @@
 
             <!-- UPLOAD -->
             <article class="kpi kpi-rede">
-
-                <div class="kpi-icone laranja">
-                    <i class="fa-solid fa-gauge-high"></i>
-                </div>
 
                 <div class="kpi-rotulo">
                     Velocidade Média (Upload)
@@ -237,11 +223,24 @@
 
             </article>
 
+            <!-- COMPARATIVO DE TRÁFEGO -->
+            <article class="painel painel-comparativo">
+
+                <h2>
+                    <i class="fa-solid fa-chart-pie"></i>
+                    Comparativo de Tráfego
+                </h2>
+
+                <div class="area-grafico grafico-comparativo">
+                    <canvas id="graficoComparativo"></canvas>
+                </div>
+
+            </article>
+
         </section>
-        <!-- AQUI A SEÇÃO DE VELOCIDADE É FECHADA -->
 
 
-        <!-- PICOS E COMPARATIVO ABAIXO DA VELOCIDADE -->
+        <!-- PICOS E COMPORTAMENTO ABAIXO DOS GRÁFICOS -->
         <section class="rede-graficos-secundarios">
 
             <!-- PICOS E COMPORTAMENTO -->
@@ -286,28 +285,11 @@
                 </div>
 
             </article>
-
-
-            <!-- COMPARATIVO DE TRÁFEGO -->
-            <article class="painel painel-comparativo">
-
-                <h2>
-                    <i class="fa-solid fa-chart-pie"></i>
-                    Comparativo de Tráfego
-                </h2>
-
-                <div class="area-grafico grafico-comparativo">
-                    <canvas id="graficoComparativo"></canvas>
-                </div>
-
-            </article>
-
         </section>
 
 
         <!-- MENSAGENS DE ALERTA -->
         <div id="alerta"></div>
-        <p id="statusRelatorioRede" class="status-relatorio-rede" role="status" aria-live="polite"></p>
 
     </main>
 
@@ -321,16 +303,6 @@
     </script>
 
     <script src="../js/dash-rede.js"></script>
-
-    <script>
-    function abrirChamado() {
-        window.open(
-            "https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2",
-            "_blank",
-            "noopener,noreferrer"
-        );
-    }
-</script>
 
 </body>
 </html>
