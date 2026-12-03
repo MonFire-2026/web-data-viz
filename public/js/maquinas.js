@@ -117,8 +117,12 @@ function montarTabelaMaquinas() {
     }
 
     var linhas = maquinasMonFire.map(function (maquina) {
-        var situacao = maquina.situacao == "PENDENTE" ? "Aguardando ativação" : maquina.situacao;
-        var classe = maquina.situacao == "ATIVA" ? "ok" : maquina.situacao == "INATIVA" ? "inativo" : "manutencao";
+        var status = maquina.situacao == "PENDENTE"
+            ? "Aguardando ativação"
+            : maquina.statusAtivo || (maquina.situacao == "ATIVA" ? "Ativo" : "Inativo");
+        var classe = maquina.situacao == "PENDENTE"
+            ? "manutencao"
+            : maquina.statusAtivo == "Ativo" || maquina.situacao == "ATIVA" ? "ok" : "inativo";
         var acao = maquina.statusAtivo == "Ativo" && usuarioPodeCadastrarMaquina()
             ? `<button class="acao-desativar-usuario" type="button" data-desativar-maquina="${maquina.id}">Desativar</button>`
             : '<span class="acao-indisponivel">—</span>';
@@ -131,8 +135,7 @@ function montarTabelaMaquinas() {
                 <td>${escaparHtml(formatarDadoColetor(maquina.sistemaOperacional))}</td>
                 <td>${escaparHtml(formatarDataCadastro(maquina.dataCadastro))}</td>
                 <td>Aguardando métricas</td>
-                <td><span class="selo ${classe}">${escaparHtml(situacao)}</span></td>
-                <td><span class="selo ${maquina.statusAtivo == "Ativo" ? "ok" : "inativo"}">${escaparHtml(maquina.statusAtivo || "Ativo")}</span></td>
+                <td><span class="selo ${classe}">${escaparHtml(status)}</span></td>
                 <td>${acao}</td>
             </tr>`;
     }).join("");
@@ -147,7 +150,6 @@ function montarTabelaMaquinas() {
                     <th>Sistema operacional</th>
                     <th>Cadastro</th>
                     <th>Uptime</th>
-                    <th>Situação</th>
                     <th>Status</th>
                     <th>Ações</th>
                 </tr>
