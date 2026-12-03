@@ -29,6 +29,24 @@
     white-space: nowrap;
 }
 
+.ram-seletor {
+    border-radius: 12px;
+}
+
+.ram-seletor select {
+    max-width: 220px;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.ram-seletor select:disabled {
+    cursor: wait;
+}
+
 .ram-bolinha {
     display: inline-block;
     width: 9px;

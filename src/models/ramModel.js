@@ -8,21 +8,10 @@ var PERIODOS = {
     "7d": { horas: 168, passoMin: 120 }
 };
 
-// máquina exibida: a primeira ATIVA da empresa
-function maquinaAlvo(idEmpresa) {
-    return `(SELECT m.id FROM maquina m
-             LEFT JOIN configuracao_maquina cm2 ON cm2.fk_maquina = m.id
-             LEFT JOIN captura c2 ON c2.fk_configuracao_maquina = cm2.id
-             WHERE m.fk_empresa = ${idEmpresa} AND m.situacao = 'ATIVA'
-             GROUP BY m.id
-             ORDER BY COUNT(c2.id) DESC, m.id DESC
-             LIMIT 1)`;
-}
-
 // SELECT dos KPIs e da pressão: último valor, média do último minuto e média de ~1h atrás
-function buscarResumo(idEmpresa) {
+function buscarResumo(idEmpresa, idMaquina) {
     var instrucao = `
-        SELECT tc.codigo,
+        SELECT m.nome AS nomeMaquina, tc.codigo,
             (SELECT c.valor FROM captura c
               WHERE c.fk_configuracao_maquina = cm.id
               ORDER BY c.dtHr_captura DESC, c.id DESC LIMIT 1) AS atual,
@@ -34,18 +23,21 @@ function buscarResumo(idEmpresa) {
                 AND c.dtHr_captura BETWEEN NOW() - INTERVAL 65 MINUTE
                                        AND NOW() - INTERVAL 55 MINUTE) AS mediaHa1h
         FROM configuracao_maquina cm
+        INNER JOIN maquina m ON m.id = cm.fk_maquina
         INNER JOIN componente comp ON comp.id = cm.fk_componente
         INNER JOIN tipo_componente tc ON tc.id = comp.fk_tipo_componente
-        WHERE cm.fk_maquina = ${maquinaAlvo(idEmpresa)}
+        WHERE m.id = ?
+          AND m.fk_empresa = ?
+          AND m.situacao = 'ATIVA'
           AND cm.ativa = 1
           AND tc.codigo IN ('RAM_USO', 'RAM_SWAP_ENTRADA', 'RAM_SWAP_SAIDA',
                             'RAM_PSI_SOME', 'RAM_PSI_FULL');
     `;
-    return database.executar(instrucao);
+    return database.executar(instrucao, [idMaquina, idEmpresa]);
 }
 
 // SELECT do gráfico: média do uso de RAM por balde de tempo
-function buscarEvolucao(idEmpresa, periodo) {
+function buscarEvolucao(idEmpresa, idMaquina, periodo) {
     var cfg = PERIODOS[periodo];
     var passoSeg = cfg.passoMin * 60;
 
@@ -54,15 +46,19 @@ function buscarEvolucao(idEmpresa, periodo) {
                ROUND(AVG(c.valor), 1) AS valor
         FROM captura c
         INNER JOIN configuracao_maquina cm ON cm.id = c.fk_configuracao_maquina
+        INNER JOIN maquina m ON m.id = cm.fk_maquina
         INNER JOIN componente comp ON comp.id = cm.fk_componente
         INNER JOIN tipo_componente tc ON tc.id = comp.fk_tipo_componente
-        WHERE cm.fk_maquina = ${maquinaAlvo(idEmpresa)}
+        WHERE m.id = ?
+          AND m.fk_empresa = ?
+          AND m.situacao = 'ATIVA'
+          AND cm.ativa = 1
           AND tc.codigo = 'RAM_USO'
           AND c.dtHr_captura >= NOW() - INTERVAL ${cfg.horas} HOUR
         GROUP BY instante
         ORDER BY instante;
     `;
-    return database.executar(instrucao);
+    return database.executar(instrucao, [idMaquina, idEmpresa]);
 }
 
 module.exports = { PERIODOS, buscarResumo, buscarEvolucao };

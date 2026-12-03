@@ -54,13 +54,19 @@
                 <p>Acompanhamento da utilização e do comportamento da memória do servidor.</p>
             </div>
             <span class="ram-topo-acoes">
-                <span class="ram-servidor"><i class="ram-bolinha" aria-hidden="true"></i>Servidor principal</span>
-                <button class="botao-topo" type="button" id="btnBaixarRelatorios">
+                <label class="ram-servidor ram-seletor" for="selMaquinaRam">
+                    <i class="ram-bolinha" aria-hidden="true"></i>
+                    <span>Servidor</span>
+                    <select id="selMaquinaRam" aria-label="Servidor para métricas de RAM" disabled>
+                        <option>Carregando máquinas...</option>
+                    </select>
+                </label>
+                <button class="botao-topo" type="button" id="btnEnviarRelatorioSlack" disabled>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 3v12M7 11l5 5 5-5M4 21h16" />
+                        <path d="M22 2 11 13M22 2 15 22 11 13 2 9 22 2" />
                     </svg>
-                    Baixar relatórios
+                    Gerar relatório
                 </button>
             </span>
         </header>
@@ -179,6 +185,7 @@
 
         let graficoEvolucao;
         let periodoAtual = '24h';
+        let idMaquinaAtual = null;
 
         Chart.defaults.font.family = "'Segoe UI', Tahoma, sans-serif";
         Chart.defaults.color = '#5a6b85';
@@ -190,7 +197,7 @@
 
         window.addEventListener('load', iniciar);
 
-        function iniciar() {
+        async function iniciar() {
             document.querySelectorAll('#grupoPeriodo .chip').forEach(function (botao) {
                 botao.addEventListener('click', function () {
                     document.querySelectorAll('#grupoPeriodo .chip').forEach(function (b) {
@@ -202,83 +209,129 @@
                 });
             });
 
-            document.getElementById('btnBaixarRelatorios').addEventListener('click', baixarRelatorios);
+            document.getElementById('btnEnviarRelatorioSlack').addEventListener('click', enviarRelatorioSlack);
+            document.getElementById('selMaquinaRam').addEventListener('change', function () {
+                idMaquinaAtual = Number(this.value);
+                carregarResumo();
+            });
 
-            // carregarResumo() já chama carregarEvolucao() ao terminar
-            carregarResumo();
+            if (await carregarMaquinas()) {
+                document.getElementById('btnEnviarRelatorioSlack').disabled = false;
+                await carregarResumo();
+            }
         }
 
-        /* ------------------------------------------------------------
-           DADOS
-           Estas duas funções devolvem valores de exemplo.
-           Para usar dados reais, troque o corpo delas por fetch() nas
-           suas rotas (como a visaoEspecifica faz com /medidas/...),
-           mantendo o formato do objeto retornado.
-           ------------------------------------------------------------ */
+        async function carregarMaquinas() {
+            var seletor = document.getElementById('selMaquinaRam');
+            var status = document.getElementById('statusRam');
+
+            try {
+                var resposta = await fetch(`/maquinas/listar/${ID_EMPRESA_ATUAL}`, { cache: 'no-store' });
+                if (!resposta.ok) throw new Error(await resposta.text());
+
+                var maquinas = (await resposta.json()).filter(function (maquina) {
+                    return maquina.situacao === 'ATIVA';
+                });
+                maquinas.sort(function (a, b) {
+                    return (Date.parse(b.ultimaCaptura || '') || 0)
+                        - (Date.parse(a.ultimaCaptura || '') || 0);
+                });
+
+                seletor.innerHTML = '';
+                if (maquinas.length === 0) {
+                    seletor.add(new Option('Nenhuma máquina ativa', ''));
+                    status.textContent = 'Nenhuma máquina ativa disponível para monitoramento.';
+                    return false;
+                }
+
+                maquinas.forEach(function (maquina) {
+                    seletor.add(new Option(maquina.nome, maquina.id));
+                });
+                seletor.disabled = false;
+                idMaquinaAtual = Number(seletor.value);
+                return true;
+            } catch (erro) {
+                status.textContent = erro.message || 'Não foi possível carregar as máquinas.';
+                seletor.innerHTML = '';
+                seletor.add(new Option('Erro ao carregar máquinas', ''));
+                return false;
+            }
+        }
+
         async function buscarResumo() {
-        const resp = await fetch(`/ram/resumo/${ID_EMPRESA_ATUAL}`, { cache: "no-store" });
-        if (!resp.ok) throw new Error(await resp.text());
-        return await resp.json();
+            const resp = await fetch(`/ram/resumo/${ID_EMPRESA_ATUAL}/${idMaquinaAtual}`, { cache: 'no-store' });
+            if (!resp.ok) throw new Error(await resp.text());
+            return await resp.json();
         }
 
         async function buscarEvolucao(periodo) {
-        const resp = await fetch(`/ram/evolucao/${ID_EMPRESA_ATUAL}/${periodo}`, { cache: "no-store" });
-        if (!resp.ok) throw new Error(await resp.text());
-        const dados = await resp.json();
-        return dados.map(function (p) {
-        return { instante: new Date(p.instante), valor: Number(p.valor) };
-        });
+            const resp = await fetch(
+                `/ram/evolucao/${ID_EMPRESA_ATUAL}/${idMaquinaAtual}/${periodo}`,
+                { cache: 'no-store' }
+            );
+            if (!resp.ok) throw new Error(await resp.text());
+            const dados = await resp.json();
+            return dados.map(function (p) {
+                return { instante: new Date(p.instante), valor: Number(p.valor) };
+            });
         }
-
-        /* ------------------------------------------------------------ */
-
-        var usoAtualCache = 78;
 
         async function carregarResumo() {
             var status = document.getElementById('statusRam');
+            var botao = document.getElementById('btnEnviarRelatorioSlack');
             status.textContent = 'Carregando indicadores de memória...';
+            botao.disabled = true;
+            limparIndicadores();
+            plotarEvolucao([]);
 
             try {
                 var resumo = await buscarResumo();
-                usoAtualCache = resumo.usoAtual;
-
                 atualizarKpis(resumo);
                 atualizarPressao(resumo.psiSome, resumo.psiFull);
                 status.textContent = '';
-                carregarEvolucao();
+                await carregarEvolucao();
+                botao.disabled = false;
             } catch (erro) {
                 status.textContent = erro.message || 'Não foi possível carregar os dados de memória RAM.';
             }
         }
 
-        /* ------------------------------------------------------------
-           RELATÓRIOS (CSV das capturas de memória RAM)
-           Ainda sem os relatórios: o botão só avisa. Quando a rota do
-           back-end existir, descomente o bloco abaixo e ajuste a URL.
-           ------------------------------------------------------------ */
-        async function baixarRelatorios() {
+        function limparIndicadores() {
+            document.getElementById('kpiUsoAtual').textContent = '—';
+            document.getElementById('kpiSwapEntrada').textContent = '—';
+            document.getElementById('kpiSwapSaida').textContent = '—';
+            document.getElementById('kpiVariacao').textContent = '';
+            document.getElementById('seloEstado').className = 'selo';
+            document.getElementById('seloEstado').textContent = '—';
+            ['PsiSome', 'PsiFull'].forEach(function (sufixo) {
+                document.getElementById('valor' + sufixo).textContent = '—';
+                document.getElementById('preenchimento' + sufixo).style.width = '0';
+                document.getElementById('barra' + sufixo).removeAttribute('aria-valuenow');
+            });
+        }
+
+        async function enviarRelatorioSlack() {
+            var botao = document.getElementById('btnEnviarRelatorioSlack');
             var status = document.getElementById('statusRam');
-            status.textContent = 'Os relatórios de memória RAM ainda não estão disponíveis.';
-
-            /*
+            botao.disabled = true;
+            status.textContent = 'Gerando e enviando relatório ao Slack...';
             try {
-                status.textContent = 'Gerando relatório...';
-                var resposta = await fetch(`/medidas/ram/relatorio/${ID_EMPRESA_ATUAL}`, { cache: 'no-store' });
-                if (!resposta.ok) throw new Error(await resposta.text());
-
-                var arquivo = await resposta.blob();
-                var link = document.createElement('a');
-                link.href = URL.createObjectURL(arquivo);
-                link.download = 'relatorio-memoria-ram.csv';
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                URL.revokeObjectURL(link.href);
-                status.textContent = '';
+                var resposta = await fetch(
+                    `/ram/relatorio/${ID_EMPRESA_ATUAL}/${idMaquinaAtual}/${periodoAtual}`,
+                    {
+                    method: 'POST'
+                    }
+                );
+                var resultado = await resposta.json().catch(function () { return {}; });
+                if (!resposta.ok) {
+                    throw new Error(resultado.mensagem || 'Não foi possível enviar o relatório ao Slack.');
+                }
+                status.textContent = resultado.mensagem || 'Relatório de RAM enviado ao Slack.';
             } catch (erro) {
-                status.textContent = erro.message || 'Não foi possível baixar o relatório.';
+                status.textContent = erro.message || 'Falha ao enviar o relatório ao Slack.';
+            } finally {
+                botao.disabled = false;
             }
-            */
         }
 
         function classificar(uso) {
@@ -323,6 +376,7 @@
 
         async function carregarEvolucao() {
             var status = document.getElementById('statusRam');
+            if (!idMaquinaAtual) return;
 
             try {
                 var pontos = await buscarEvolucao(periodoAtual, usoAtualCache);
