@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MonFire | Picos de Estresse</title>
+    <link rel="shortcut icon" href="../assets/icon/LogoMonfire.png" type="image/x-icon">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/dashboardPicos.css">
+    <script src="../js/sessao.js"></script>
+    <script src="../js/dashboard-layout.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <aside class="sidebar" aria-label="Navegação principal">
+        <a class="brand" href="../index.html" aria-label="MonFire - Página inicial">
+            <img class="brand-logo" src="../assets/icon/LogoMonfire.png" alt="">
+            <span class="brand-name">Mon<span>Fire</span></span>
+        </a>
+
+        <nav class="nav" aria-label="Menu da dashboard">
+            <span class="nav-label">Painel</span>
+            <a href="./dashboard.html">Visão Geral</a>
+            <a href="./visaoEspecifica.html">Visão Específica</a>
+            <a href="./dashboardPicos.html" class="ativo" aria-current="page">Picos de Estresse</a>
+            <a href="./dashboardCpu.html">CPU</a>
+            <a href="./dashboardFelipe.html">Disco</a>
+            <a href="./dashboard-rede.html">Rede</a>
+            <a href="./dashboardRam.html">RAM</a>
+            <a href="./dashboard-processos.html">Análise de Processos</a>
+            <a href="./cargos.html">Cargos</a>
+            <a href="./usuarios.html">Usuários</a>
+            <a href="./maquinas.html">Máquinas</a>
+            <a href="./alertas.html">Alertas</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>
+                <small>Sessão atual</small>
+                <strong data-nome-usuario>Usuário administrador</strong>
+            </p>
+            <button class="btn-sair" type="button" onclick="limparSessao()">Sair</button>
+        </div>
+    </aside>
+
+    <main class="conteudo dashboard-picos">
+        <header class="topo topo-com-acoes">
+            <div>
+                <p class="picos-sobretitulo">Análise de recorrência</p>
+                <h1>Momentos de maior estresse</h1>
+                <p>Identifique quando, onde e em quais componentes os limites são atingidos com maior frequência.</p>
+            </div>
+
+            <div class="filtros-picos" aria-label="Filtros da análise">
+                <label>
+                    <span>Componente</span>
+                    <select id="filtroComponente">
+                        <option value="">Todos</option>
+                        <option value="CPU_USO">CPU</option>
+                        <option value="RAM_USO">RAM</option>
+                        <option value="DISCO_USO">Disco</option>
+                        <option value="REDE_RECEBIDA">Rede recebida</option>
+                        <option value="REDE_ENVIADA">Rede enviada</option>
+                    </select>
+                </label>
+
+                <label>
+                    <span>Período</span>
+                    <select id="filtroPeriodo">
+                        <option value="7">Últimos 7 dias</option>
+                        <option value="30" selected>Últimos 30 dias</option>
+                        <option value="90">Últimos 90 dias</option>
+                    </select>
+                </label>
+            </div>
+        </header>
+
+        <section class="kpis kpis-picos" aria-label="Indicadores de picos">
+            <article class="kpi">
+                <div class="kpi-valor" id="kpiForaNormal">—</div>
+                <div class="kpi-rotulo">Leituras em atenção ou crítico</div>
+            </article>
+            <article class="kpi destaque">
+                <div class="kpi-valor" id="kpiCriticas">—</div>
+                <div class="kpi-rotulo">Leituras críticas</div>
+            </article>
+            <article class="kpi">
+                <div class="kpi-valor" id="kpiHorario">—</div>
+                <div class="kpi-rotulo">Janela mais propensa a estresse</div>
+            </article>
+            <article class="kpi">
+                <div class="kpi-valor" id="kpiMaquinas">—</div>
+                <div class="kpi-rotulo">Máquinas afetadas</div>
+            </article>
+        </section>
+
+        <section class="contexto-picos">
+            <article class="painel painel-mapa-picos">
+                <div class="cabecalho-painel-picos">
+                    <div>
+                        <h2>Mapa de calor por dia e horário</h2>
+                        <p>Quanto mais intensa a cor, maior a concentração de leituras fora do normal.</p>
+                    </div>
+                    <div class="legenda-calor" aria-label="Escala de intensidade">
+                        <span>Menor</span>
+                        <i></i><i></i><i></i><i></i>
+                        <span>Maior</span>
+                    </div>
+                </div>
+                <div class="mapa-calor-scroll">
+                    <div id="mapaCalor" class="mapa-calor" role="img" aria-label="Mapa de calor dos picos por dia e hora"></div>
+                </div>
+            </article>
+
+            <article class="painel painel-respostas-picos" aria-labelledby="tituloRespostasPicos">
+                <div class="cabecalho-painel-picos">
+                    <div>
+                        <h2 id="tituloRespostasPicos">Respostas para orientar a decisão</h2>
+                        <p>Leituras traduzidas em perguntas práticas para a equipe responsável.</p>
+                    </div>
+                </div>
+
+                <div class="grade-respostas-picos">
+                    <article>
+                        <h3>Em qual momento devemos reforçar o acompanhamento?</h3>
+                        <p id="respostaQuando">Analisando o histórico...</p>
+                    </article>
+                    <article>
+                        <h3>Qual máquina precisa de atenção primeiro?</h3>
+                        <p id="respostaMaquina">Analisando o histórico...</p>
+                    </article>
+                    <article>
+                        <h3>Qual componente mais contribui para o estresse?</h3>
+                        <p id="respostaComponente">Analisando o histórico...</p>
+                    </article>
+                    <article>
+                        <h3>O cenário está melhorando ou piorando?</h3>
+                        <p id="respostaTendencia">Analisando o histórico...</p>
+                    </article>
+                </div>
+            </article>
+        </section>
+
+        <section class="grade-picos-principal">
+            <article class="painel">
+                <div class="cabecalho-painel-picos">
+                    <div>
+                        <h2>Evolução das ocorrências</h2>
+                        <p>Leituras diárias que alcançaram os limites definidos.</p>
+                    </div>
+                </div>
+                <div class="area-grafico-picos">
+                    <canvas id="graficoEvolucao"></canvas>
+                </div>
+            </article>
+
+            <article class="painel">
+                <div class="cabecalho-painel-picos">
+                    <div>
+                        <h2>Origem do estresse</h2>
+                        <p>Participação de cada componente nas ocorrências.</p>
+                    </div>
+                </div>
+                <div class="area-grafico-picos">
+                    <canvas id="graficoComponentesPicos"></canvas>
+                </div>
+            </article>
+        </section>
+
+        <section class="painel painel-ranking-picos">
+            <div class="cabecalho-painel-picos">
+                <div>
+                    <h2>Máquinas com maior recorrência</h2>
+                    <p>Servidores que mais permaneceram em atenção ou estado crítico no período.</p>
+                </div>
+            </div>
+            <div class="area-grafico-ranking">
+                <canvas id="graficoMaquinasPicos"></canvas>
+            </div>
+        </section>
+
+        <p class="status-dashboard" id="statusPicos" role="status" aria-live="polite"></p>
+    </main>
+
+    <script src="../js/dashboardPicos.js"></script>
+</body>
+
+</html>

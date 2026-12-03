@@ -26,6 +26,7 @@ var redeRouter = require("./src/routes/rede");
 var ramRouter = require("./src/routes/ramRoute");
 var cargosRouter = require("./src/routes/cargo");
 var dashboardFelipeRouter = require("./src/routes/dashboardFelipeRoutes");
+var picosRouter = require("./src/routes/picos");
 
 
 app.use(express.json());
@@ -45,6 +46,7 @@ app.use("/rede", redeRouter);
 app.use("/ram", ramRouter);
 app.use("/cargos", cargosRouter);
 app.use("/dashboardFelipe", dashboardFelipeRouter);
+app.use("/picos", picosRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`

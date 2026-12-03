@@ -160,6 +160,9 @@ CREATE TABLE captura (
         FOREIGN KEY (fk_configuracao_maquina) REFERENCES configuracao_maquina(id)
 );
 
+CREATE INDEX idx_captura_data_configuracao
+    ON captura (dtHr_captura, fk_configuracao_maquina);
+
 -- Registra futuramente qual limite foi atingido por uma captura.
 -- A geração do alerta ainda não foi implementado
 CREATE TABLE alerta (
