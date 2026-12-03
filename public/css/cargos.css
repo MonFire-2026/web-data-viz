@@ -164,6 +164,14 @@
     font-size: 12px;
 }
 
+.pagina-cargos #mensagem_cargos.erro {
+    padding: 10px 12px;
+    color: #9f1d16;
+    background: #fff1f0;
+    border: 1px solid #f2b8b5;
+    border-radius: 7px;
+}
+
 /* Responsividade */
 
 @media (max-width: 900px) {
