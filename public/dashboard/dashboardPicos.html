@@ -53,29 +53,86 @@
                 <p>Identifique quando, onde e em quais componentes os limites são atingidos com maior frequência.</p>
             </div>
 
-            <div class="filtros-picos" aria-label="Filtros da análise">
-                <label>
-                    <span>Componente</span>
-                    <select id="filtroComponente">
-                        <option value="">Todos</option>
-                        <option value="CPU_USO">CPU</option>
-                        <option value="RAM_USO">RAM</option>
-                        <option value="DISCO_USO">Disco</option>
-                        <option value="REDE_RECEBIDA">Rede recebida</option>
-                        <option value="REDE_ENVIADA">Rede enviada</option>
-                    </select>
-                </label>
+            <div class="acoes-picos">
+                <div class="filtros-picos" aria-label="Filtros da análise">
+                    <label>
+                        <span>Servidor</span>
+                        <select id="filtroMaquina" aria-label="Filtrar por servidor">
+                            <option value="0">Todas as máquinas</option>
+                        </select>
+                    </label>
 
-                <label>
-                    <span>Período</span>
-                    <select id="filtroPeriodo">
-                        <option value="7">Últimos 7 dias</option>
-                        <option value="30" selected>Últimos 30 dias</option>
-                        <option value="90">Últimos 90 dias</option>
-                    </select>
-                </label>
+                    <label>
+                        <span>Componente</span>
+                        <select id="filtroComponente">
+                            <option value="">Todos</option>
+                            <option value="CPU_USO">CPU</option>
+                            <option value="RAM_USO">RAM</option>
+                            <option value="DISCO_USO">Disco</option>
+                            <option value="REDE_RECEBIDA">Rede recebida</option>
+                            <option value="REDE_ENVIADA">Rede enviada</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        <span>Período</span>
+                        <select id="filtroPeriodo" aria-label="Selecionar período da análise">
+                            <option value="1">Últimas 24 horas</option>
+                            <option value="7">Últimos 7 dias</option>
+                            <option value="30" selected>Últimos 30 dias</option>
+                        </select>
+                    </label>
+                </div>
+                <button class="botao-relatorio-picos" id="abrirModalRelatorio" type="button">
+                    Gerar relatório
+                </button>
             </div>
         </header>
+
+        <dialog class="modal-relatorio-picos" id="modalRelatorioPicos" aria-labelledby="tituloModalRelatorio">
+            <form id="formRelatorioPicos">
+                <header class="modal-relatorio-cabecalho">
+                    <div>
+                        <h2 id="tituloModalRelatorio">Gerar relatório</h2>
+                        <p>Escolha o recorte do relatório sem alterar os filtros da dashboard.</p>
+                    </div>
+                    <button class="fechar-modal-relatorio" id="fecharModalRelatorio" type="button" aria-label="Fechar">×</button>
+                </header>
+
+                <div class="campos-relatorio-picos">
+                    <label>
+                        <span>Servidor</span>
+                        <select id="relatorioMaquina">
+                            <option value="0">Todas as máquinas</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Componente</span>
+                        <select id="relatorioComponente">
+                            <option value="">Todos</option>
+                            <option value="CPU_USO">CPU</option>
+                            <option value="RAM_USO">RAM</option>
+                            <option value="DISCO_USO">Disco</option>
+                            <option value="REDE_RECEBIDA">Rede recebida</option>
+                            <option value="REDE_ENVIADA">Rede enviada</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Período</span>
+                        <select id="relatorioPeriodo">
+                            <option value="1">Últimas 24 horas</option>
+                            <option value="7">Últimos 7 dias</option>
+                            <option value="30">Últimos 30 dias</option>
+                        </select>
+                    </label>
+                </div>
+
+                <footer class="acoes-modal-relatorio">
+                    <button class="botao-cancelar-relatorio" id="cancelarModalRelatorio" type="button">Cancelar</button>
+                    <button class="botao-confirmar-relatorio" type="submit">Gerar e imprimir</button>
+                </footer>
+            </form>
+        </dialog>
 
         <section class="kpis kpis-picos" aria-label="Indicadores de picos">
             <article class="kpi">

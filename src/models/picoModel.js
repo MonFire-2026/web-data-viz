@@ -57,6 +57,7 @@ function consultaBase(dias) {
             INNER JOIN limites AS l
                 ON l.fk_configuracao_maquina = cm.id
             WHERE m.fk_empresa = ?
+                AND (? = 0 OR m.id = ?)
                 AND c.dtHr_captura >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ${dias} DAY)
                 AND tc.codigo IN (${CODIGOS_MONITORADOS})
                 AND (? = '' OR tc.codigo = ?)
@@ -64,7 +65,7 @@ function consultaBase(dias) {
     `;
 }
 
-function buscarAgregados(idEmpresa, dias, codigo) {
+function buscarAgregados(idEmpresa, dias, codigo, idMaquina) {
     var sql = consultaBase(dias) + `
         SELECT
             DATE_FORMAT(momento, '%Y-%m-%d') AS data,
@@ -84,7 +85,7 @@ function buscarAgregados(idEmpresa, dias, codigo) {
         ORDER BY data, hora, id_maquina, codigo, nivel;
     `;
 
-    return database.executar(sql, [idEmpresa, codigo, codigo]);
+    return database.executar(sql, [idEmpresa, idMaquina, idMaquina, codigo, codigo]);
 }
 
 module.exports = {

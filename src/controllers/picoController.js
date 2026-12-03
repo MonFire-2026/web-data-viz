@@ -1,6 +1,6 @@
 var picoModel = require("../models/picoModel");
 
-var PERIODOS_PERMITIDOS = [7, 30, 90];
+var PERIODOS_PERMITIDOS = [1, 7, 30];
 var CODIGOS_PERMITIDOS = [
     "",
     "CPU_USO",
@@ -128,6 +128,7 @@ function montarAgregacoes(linhas) {
 async function buscarResumo(req, res) {
     var idEmpresa = Number(req.params.idEmpresa);
     var dias = Number(req.query.dias || 30);
+    var idMaquina = Number(req.query.idMaquina || 0);
     var codigo = String(req.query.codigo || "").trim().toUpperCase();
 
     if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
@@ -135,7 +136,11 @@ async function buscarResumo(req, res) {
     }
 
     if (!PERIODOS_PERMITIDOS.includes(dias)) {
-        return res.status(400).send("O período deve ser de 7, 30 ou 90 dias.");
+        return res.status(400).send("O período deve ser de 24 horas, 7 ou 30 dias.");
+    }
+
+    if (!Number.isInteger(idMaquina) || idMaquina < 0) {
+        return res.status(400).send("Informe uma máquina válida.");
     }
 
     if (!CODIGOS_PERMITIDOS.includes(codigo)) {
@@ -143,7 +148,7 @@ async function buscarResumo(req, res) {
     }
 
     try {
-        var linhas = await picoModel.buscarAgregados(idEmpresa, dias, codigo);
+        var linhas = await picoModel.buscarAgregados(idEmpresa, dias, codigo, idMaquina);
         var agregacoes = montarAgregacoes(linhas);
         var mapaCalor = agregacoes.mapaCalor;
         var serieDiaria = agregacoes.serieDiaria;
@@ -159,6 +164,7 @@ async function buscarResumo(req, res) {
 
         return res.status(200).json({
             periodoDias: dias,
+            idMaquina: idMaquina || null,
             componente: codigo || "TODOS",
             kpis: {
                 leiturasForaNormal: total,

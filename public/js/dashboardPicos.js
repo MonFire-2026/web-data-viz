@@ -15,10 +15,167 @@ let graficoComponentes;
 let graficoMaquinas;
 
 document.addEventListener('DOMContentLoaded', function () {
+    carregarMaquinasPicos();
+    document.getElementById('filtroMaquina').addEventListener('change', carregarDashboardPicos);
     document.getElementById('filtroPeriodo').addEventListener('change', carregarDashboardPicos);
     document.getElementById('filtroComponente').addEventListener('change', carregarDashboardPicos);
-    carregarDashboardPicos();
+    document.getElementById('abrirModalRelatorio').addEventListener('click', abrirModalRelatorioPicos);
+    document.getElementById('fecharModalRelatorio').addEventListener('click', fecharModalRelatorioPicos);
+    document.getElementById('cancelarModalRelatorio').addEventListener('click', fecharModalRelatorioPicos);
+    document.getElementById('formRelatorioPicos').addEventListener('submit', gerarRelatorioPicos);
 });
+
+async function carregarMaquinasPicos() {
+    const seletor = document.getElementById('filtroMaquina');
+    const status = document.getElementById('statusPicos');
+
+    if (!Number.isInteger(ID_EMPRESA_PICOS) || ID_EMPRESA_PICOS <= 0) {
+        status.textContent = 'Não foi possível identificar a empresa do usuário.';
+        return;
+    }
+
+    try {
+        const resposta = await fetch(`/maquinas/listar/${ID_EMPRESA_PICOS}`, { cache: 'no-store' });
+        if (!resposta.ok) throw new Error('Não foi possível carregar a lista de servidores.');
+
+        const maquinas = (await resposta.json()).filter(function (maquina) {
+            return maquina.situacao === 'ATIVA';
+        });
+
+        maquinas.forEach(function (maquina) {
+            [seletor, document.getElementById('relatorioMaquina')].forEach(function (select) {
+                const opcao = document.createElement('option');
+                opcao.value = maquina.id;
+                opcao.textContent = maquina.nome;
+                select.appendChild(opcao);
+            });
+        });
+
+        carregarDashboardPicos();
+    } catch (erro) {
+        status.textContent = erro.message || 'Não foi possível carregar a lista de servidores.';
+    }
+}
+
+function abrirModalRelatorioPicos() {
+    document.getElementById('relatorioMaquina').value = document.getElementById('filtroMaquina').value;
+    document.getElementById('relatorioComponente').value = document.getElementById('filtroComponente').value;
+    document.getElementById('relatorioPeriodo').value = document.getElementById('filtroPeriodo').value;
+    document.getElementById('modalRelatorioPicos').showModal();
+}
+
+function fecharModalRelatorioPicos() {
+    document.getElementById('modalRelatorioPicos').close();
+}
+
+async function gerarRelatorioPicos(evento) {
+    evento.preventDefault();
+
+    const janelaRelatorio = window.open('', '_blank');
+    const status = document.getElementById('statusPicos');
+
+    if (!janelaRelatorio) {
+        status.textContent = 'O navegador bloqueou a abertura do relatório. Permita pop-ups para este site e tente novamente.';
+        return;
+    }
+
+    janelaRelatorio.document.write('<p style="font-family:Arial,sans-serif;padding:24px">Gerando relatório...</p>');
+    janelaRelatorio.document.close();
+
+    const idMaquina = document.getElementById('relatorioMaquina').value;
+    const codigo = document.getElementById('relatorioComponente').value;
+    const dias = document.getElementById('relatorioPeriodo').value;
+    const parametros = new URLSearchParams({ idMaquina, dias });
+    if (codigo) parametros.set('codigo', codigo);
+
+    try {
+        const resposta = await fetch(`/picos/resumo/${ID_EMPRESA_PICOS}?${parametros.toString()}`, {
+            cache: 'no-store'
+        });
+        if (!resposta.ok) throw new Error(await resposta.text());
+
+        const resumo = await resposta.json();
+        const nomeMaquina = document.getElementById('relatorioMaquina').selectedOptions[0].textContent;
+        const nomeComponente = document.getElementById('relatorioComponente').selectedOptions[0].textContent;
+        const nomePeriodo = document.getElementById('relatorioPeriodo').selectedOptions[0].textContent;
+
+        janelaRelatorio.document.open();
+        janelaRelatorio.document.write(montarDocumentoRelatorioPicos(
+            resumo,
+            nomeMaquina,
+            nomeComponente,
+            nomePeriodo
+        ));
+        janelaRelatorio.document.close();
+        fecharModalRelatorioPicos();
+        window.setTimeout(function () { janelaRelatorio.print(); }, 500);
+    } catch (erro) {
+        janelaRelatorio.close();
+        status.textContent = erro.message || 'Não foi possível gerar o relatório.';
+    }
+}
+
+function montarDocumentoRelatorioPicos(resumo, nomeMaquina, nomeComponente, nomePeriodo) {
+    const maiorMomento = resumo.mapaCalor.reduce(function (maior, item) {
+        return !maior || Number(item.quantidade) > Number(maior.quantidade) ? item : maior;
+    }, null);
+    const dataGeracao = new Date().toLocaleString('pt-BR');
+    const linhasMaquinas = resumo.maquinas.length
+        ? resumo.maquinas.map(function (item) {
+            return `<tr><td>${escaparHtmlPicos(item.nome)}</td><td>${formatarInteiro(item.quantidade)}</td><td>${formatarInteiro(item.criticos)}</td></tr>`;
+        }).join('')
+        : '<tr><td colspan="3">Nenhuma ocorrência no período.</td></tr>';
+    const linhasComponentes = resumo.componentes.length
+        ? resumo.componentes.map(function (item) {
+            return `<tr><td>${escaparHtmlPicos(item.nome)}</td><td>${formatarInteiro(item.quantidade)}</td><td>${formatarInteiro(item.criticos)}</td></tr>`;
+        }).join('')
+        : '<tr><td colspan="3">Nenhuma ocorrência no período.</td></tr>';
+    const horarioPico = maiorMomento
+        ? `${DIAS_SEMANA[maiorMomento.diaSemana]}, ${String(maiorMomento.hora).padStart(2, '0')}h–${String((maiorMomento.hora + 1) % 24).padStart(2, '0')}h`
+        : 'Sem ocorrências';
+
+    return `<!DOCTYPE html>
+<html lang="pt-br"><head><meta charset="UTF-8"><title>Relatório MonFire - Momentos de estresse</title>
+<style>
+    body{font:14px Arial,sans-serif;color:#172033;margin:36px auto;max-width:900px;padding:0 24px}
+    h1{color:#1d293d;margin-bottom:6px}h2{color:#1d293d;margin:28px 0 10px;font-size:18px}
+    p{color:#62748e}.filtros{padding:14px;background:#eef1f5;border-radius:8px;line-height:1.8}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+    .kpi{padding:14px;border:1px solid #d9e0e9;border-radius:8px}.kpi strong{display:block;font-size:22px;color:#1d293d;margin-bottom:5px}
+    table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #d9e0e9}th{color:#62748e}
+    @media print{body{margin:0 auto;padding:0}.nao-imprimir{display:none}}
+</style></head><body>
+<h1>MonFire | Momentos de maior estresse</h1>
+<p>Relatório gerado em ${escaparHtmlPicos(dataGeracao)}</p>
+<div class="filtros"><strong>Servidor:</strong> ${escaparHtmlPicos(nomeMaquina)}<br>
+<strong>Componente:</strong> ${escaparHtmlPicos(nomeComponente)}<br>
+<strong>Período:</strong> ${escaparHtmlPicos(nomePeriodo)}</div>
+<section class="kpis">
+    <div class="kpi"><strong>${formatarInteiro(resumo.kpis.leiturasForaNormal)}</strong>Leituras fora do normal</div>
+    <div class="kpi"><strong>${formatarInteiro(resumo.kpis.leiturasCriticas)}</strong>Leituras críticas</div>
+    <div class="kpi"><strong>${escaparHtmlPicos(resumo.kpis.horarioMaisCritico)}</strong>Faixa horária mais crítica</div>
+    <div class="kpi"><strong>${formatarInteiro(resumo.kpis.maquinasAfetadas)}</strong>Máquinas afetadas</div>
+</section>
+<h2>Máquinas com mais ocorrências</h2>
+<table><thead><tr><th>Máquina</th><th>Ocorrências</th><th>Críticas</th></tr></thead><tbody>${linhasMaquinas}</tbody></table>
+<h2>Ocorrências por componente</h2>
+<table><thead><tr><th>Componente</th><th>Ocorrências</th><th>Críticas</th></tr></thead><tbody>${linhasComponentes}</tbody></table>
+<p>Faixa com maior concentração no mapa de calor: ${escaparHtmlPicos(horarioPico)}.</p>
+<button class="nao-imprimir" onclick="window.print()">Imprimir / Salvar como PDF</button>
+</body></html>`;
+}
+
+function escaparHtmlPicos(valor) {
+    return String(valor == null ? '' : valor).replace(/[&<>"']/g, function (caractere) {
+        return {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[caractere];
+    });
+}
 
 async function carregarDashboardPicos() {
     const status = document.getElementById('statusPicos');
@@ -29,8 +186,9 @@ async function carregarDashboardPicos() {
     }
 
     const dias = document.getElementById('filtroPeriodo').value;
+    const idMaquina = document.getElementById('filtroMaquina').value;
     const codigo = document.getElementById('filtroComponente').value;
-    const parametros = new URLSearchParams({ dias });
+    const parametros = new URLSearchParams({ dias, idMaquina });
     if (codigo) parametros.set('codigo', codigo);
 
     status.textContent = 'Analisando os momentos de maior estresse...';
