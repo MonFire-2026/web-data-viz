@@ -145,6 +145,34 @@ function cadastrarPendente(nome, idEmpresa, codigoHash, codigoExpiraEm, metricas
             ]);
         }
 
+        // O coletor Java grava oito métricas de rede. A tela de cadastro
+        // configura apenas recebimento e envio; vincule também os seis
+        // contadores para toda máquina nova.
+        await transacao.executar(`
+            INSERT INTO configuracao_maquina (fk_maquina, fk_componente)
+            SELECT ?, comp.id
+            FROM componente AS comp
+            INNER JOIN tipo_componente AS tc
+                ON tc.id = comp.fk_tipo_componente
+            WHERE comp.status_atividade = 1
+                AND tc.codigo IN (
+                    'REDE_RECEBIDA',
+                    'REDE_ENVIADA',
+                    'REDE_PACOTES_RECEBIDOS',
+                    'REDE_PACOTES_ENVIADOS',
+                    'REDE_ERROS_RECEBIDOS',
+                    'REDE_ERROS_ENVIADOS',
+                    'REDE_DESCARTES_RECEBIDOS',
+                    'REDE_COLISOES'
+                )
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM configuracao_maquina AS existente
+                    WHERE existente.fk_maquina = ?
+                        AND existente.fk_componente = comp.id
+                );
+        `, [resultadoMaquina.insertId, resultadoMaquina.insertId]);
+
         return resultadoMaquina;
     });
 }

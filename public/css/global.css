@@ -17,28 +17,46 @@ body {
 }
 
 /* Cabeçalho do site institucional */
+header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    width: 100%;
+    background-color: #ffffff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
 .conteinerHeader {
-    width: auto;
-    height: 10dvh;
+    width: 100%;
+    min-height: 76px;
+    padding: 0 5%;
+    box-sizing: border-box;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-around;
-    box-shadow: 0 0 10px #81807f;
+    justify-content: space-between;
+    gap: 24px;
 }
 
 .conteinerLogoHeader {
-    width: 20%;
+    width: auto;
+    flex-shrink: 0;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: center;
-    gap: 5%;
+    gap: 10px;
     color: #1d293d;
 }
 
+.conteinerLogoHeader a {
+    display: flex;
+    align-items: center;
+}
+
 .conteinerLogoHeader h1 {
-    font-size: clamp(6px, 1.5vw + 8px, 25px);
+    font-size: 24px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .conteinerLogoHeader span {
@@ -48,90 +66,103 @@ body {
 .conteinerLogoHeader img {
     width: 35px;
     height: 35px;
+    object-fit: contain;
 }
 
 #menuLinksHeader {
-    width: 30%;
+    width: auto;
+    flex: 1;
     display: flex;
     justify-content: center;
 }
 
 #menuLinksHeader ul {
-    width: 100%;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
     display: flex;
     flex-direction: row;
+    align-items: center;
     justify-content: center;
-    gap: 30px;
+    gap: 32px;
 }
 
 #menuLinksHeader ul li {
     width: auto;
-    height: 4dvh;
+    height: auto;
     display: flex;
-    flex-direction: row;
-    justify-content: center;
     align-items: center;
-}
-
-#menuLinksHeader ul li:hover {
-    border-bottom: 2px solid #dc2626;
-    transform: translateY(-2px);
-    transition: 300ms;
+    justify-content: center;
 }
 
 #menuLinksHeader ul li a {
+    padding: 6px 2px;
     color: #62748e;
     text-decoration: none;
-    font-size: clamp(1px, 3.5vw + 4px, 15px);
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+#menuLinksHeader ul li a:hover {
+    color: #dc2626;
+    border-bottom-color: #dc2626;
+    transform: translateY(-2px);
 }
 
 .conteinerBotoesHeader {
-    width: 15%;
+    width: auto;
+    flex-shrink: 0;
     display: flex;
     flex-direction: row;
-    justify-content: space-evenly;
-    gap: 5%;
+    align-items: center;
+    gap: 12px;
 }
 
 .botaoLogin,
 .botaoCadastro {
-    height: 4dvh;
-    border-radius: 10px;
-    font-weight: bold;
+    height: 38px;
+    padding: 0 24px;
+    border-radius: 8px;
+    font-weight: 700;
     text-decoration: none;
+    white-space: nowrap;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
 }
 
 .botaoLogin {
-    width: 45%;
-    color: #45556c;
-    background-color: #fff;
-    border-color: #e2e8f0;
-    font-size: clamp(1px, 6.5vw + 5px, 10px);
+    width: auto;
+    color: #1d293d;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    font-size: 13px;
 }
 
 .botaoLogin:hover {
-    color: #fff;
+    color: #ffffff;
     background-color: #dc2626;
+    border-color: #dc2626;
     transform: translateY(-2px);
-    transition: 300ms;
 }
 
 .botaoCadastro {
-    width: 50%;
-    color: #fff;
+    width: auto;
+    color: #ffffff;
     background-color: #dc2626;
-    font-size: clamp(1px, 6.5vw + 5px, 11px);
+    font-size: 13px;
 }
 
 .botaoCadastro:hover {
-    color: #fff;
+    color: #ffffff;
     background-color: #a80202;
-    border-color: #e2e8f0;
     transform: translateY(-2px);
-    transition: 300ms;
 }
 
 .conteinerBotoesHeader .nav-pagina-atual {
@@ -139,7 +170,7 @@ body {
 }
 
 .conteinerMenuResponsivo,
-#conteinerAcoesResponsivas {
+#menuLinksHeader ul li#conteinerAcoesResponsivas {
     display: none;
 }
 
@@ -613,38 +644,57 @@ body {
     cursor: pointer;
 }
 
-/* Notebook */
-@media (max-width: 1199px) {
+/* Tablet e Celular */
+@media (max-width: 991px) {
     .conteinerHeader {
-        height: auto;
-        padding: 2dvh;
-        align-items: flex-start;
+        height: 72px;
+        min-height: 72px;
+        padding: 0 24px;
+        align-items: center;
         justify-content: space-between;
     }
 
     .conteinerLogoHeader {
-        padding-left: 8vh;
+        width: auto;
+        padding-left: 0;
+    }
+
+    .conteinerBotoesHeader {
+        display: none;
     }
 
     .conteinerMenuResponsivo {
         display: flex;
+        align-items: center;
     }
 
     .botaoMenu {
+        padding: 6px;
         border: none;
-        background-color: #f4f4f4;
+        border-radius: 8px;
+        background-color: transparent;
+        color: #1d293d;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.2s ease;
+    }
+
+    .botaoMenu:hover {
+        background-color: #f1f5f9;
     }
 
     #menuLinksHeader {
-        width: min(280px, calc(100% - 20px));
-        position: absolute;
-        top: 10dvh;
-        right: 10px;
+        width: min(260px, calc(100vw - 32px));
+        position: fixed;
+        top: 82px;
+        right: 16px;
         z-index: 1000;
         display: none;
-        background-color: #e2e8f0;
-        border-radius: 20px;
-        box-shadow: 0 0 10px #81807f;
+        background-color: #ffffff;
+        border-radius: 18px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
     }
 
     #menuLinksHeader.menu-aberto {
@@ -652,42 +702,49 @@ body {
     }
 
     #menuLinksHeader ul {
-        height: 45dvh;
-        padding-left: 5%;
-        background-color: #fff;
-        border-radius: 15px;
-        flex-direction: column;
-        justify-content: space-evenly;
-    }
-
-    #menuLinksHeader ul li {
         width: 100%;
-        display: flex;
-        align-items: flex-end;
-    }
-
-    #menuLinksHeader ul li:hover {
-        border-bottom: none;
-    }
-
-    #conteinerAcoesResponsivas {
-        width: 95%;
-        height: 10%;
-        margin-bottom: 15%;
-        display: flex;
+        min-height: 72vh;
+        padding: 40px 20px;
+        box-sizing: border-box;
+        background-color: #ffffff;
+        border-radius: 18px;
         flex-direction: column;
+        align-items: center;
+        justify-content: space-evenly;
+        gap: 24px;
+    }
+
+    #menuLinksHeader ul li,
+    #menuLinksHeader ul li#conteinerAcoesResponsivas {
+        width: 100%;
+        height: auto;
+        margin: 0;
+        display: flex;
         align-items: center;
         justify-content: center;
     }
 
+    #menuLinksHeader ul li a {
+        font-size: 16px;
+        color: #62748e;
+        border-bottom: none;
+    }
+
+    #menuLinksHeader ul li a:hover {
+        color: #dc2626;
+        transform: none;
+    }
+
     #conteinerMenuLogar {
-        height: 100%;
-        margin-top: 12px;
-        background-color: #1d293d;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        background-color: transparent;
         display: flex;
-        align-items: flex-start;
+        flex-direction: column;
+        align-items: center;
         justify-content: center;
-        gap: 2dvh;
     }
 
     #conteinerMenuLogar .nav-pagina-atual {
@@ -695,13 +752,6 @@ body {
         font-weight: 700;
     }
 
-    .conteinerBotoesHeader {
-        display: none;
-    }
-}
-
-/* Tablet */
-@media (max-width: 991px) {
     .botoesFooter {
         width: 80%;
         display: grid;
@@ -711,7 +761,7 @@ body {
     }
 }
 
-/* Calular */
+/* Celular */
 @media (max-width: 767px) {
     .conteudoAutenticacao {
         padding: 20px;

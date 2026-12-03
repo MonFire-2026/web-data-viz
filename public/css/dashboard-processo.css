@@ -1,5 +1,22 @@
+.pagina-processos .topo,
+.pagina-processos .kpis,
+.pagina-processos .proc-paineis-grid,
+.pagina-processos .painel {
+    max-width: 100%;
+}
+
 .pagina-processos .seletor-servidor {
-    margin: 28px 0 16px;
+    margin: 12px 0 8px;
+}
+
+.pagina-processos .seletor-servidor:empty,
+.pagina-processos .mensagem-maquinas:empty,
+.pagina-processos .aviso-captura:empty {
+    display: none;
+}
+
+.pagina-processos .mensagem-maquinas {
+    margin: 0 0 10px;
 }
 
 .pagina-processos .proc-kpi-texto {
@@ -17,30 +34,90 @@
     border-left-color: #e0a100;
 }
 
+.pagina-processos .proc-paineis-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+}
+
+.pagina-processos .proc-paineis-grid .painel {
+    margin-top: 0;
+}
+
+.pagina-processos .painel.proc-painel-grafico {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.pagina-processos .cabecalho-painel {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+}
+
+.pagina-processos .cabecalho-painel h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
 .pagina-processos .proc-aviso-risco {
     display: flex;
     align-items: center;
     gap: 8px;
     color: var(--dashboard-azul);
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .pagina-processos .proc-aviso-risco i {
     color: var(--dashboard-vermelho);
 }
 
-
 .pagina-processos .painel.proc-painel-tabela {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     padding: 0;
     overflow: hidden;
 }
 
 .pagina-processos .proc-painel-corpo {
-    padding: clamp(20px, 3vw, 28px);
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px;
+}
+
+.pagina-processos .proc-painel-corpo h2 {
+    flex: 0 0 auto;
+    margin: 0 0 12px;
+    font-size: 18px;
+}
+
+.pagina-processos .tabela-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: auto;
 }
 
 .pagina-processos .proc-tabela {
-    min-width: 640px;
+    width: 100%;
+    min-width: 520px;
+}
+
+.pagina-processos .proc-tabela thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px;
+    background: var(--dashboard-superficie);
+}
+
+.pagina-processos .proc-tabela td {
+    padding: 10px;
 }
 
 .pagina-processos .proc-tabela tbody tr.proc-destaque td {
@@ -54,19 +131,103 @@
 }
 
 .pagina-processos .proc-faixa-alerta {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px clamp(20px, 3vw, 28px);
+    padding: 12px 22px;
     color: #fff;
     background: linear-gradient(90deg, var(--dashboard-vermelho-escuro), var(--dashboard-vermelho));
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
 }
 
 .pagina-processos .proc-faixa-alerta[hidden] {
     display: none;
+}
+
+/* Tela inteira sem scroll no desktop */
+@media (min-width: 1024px) {
+    .pagina-processos {
+        height: 100vh;
+        height: 95dvh;
+        min-height: 0;
+        padding: 22px 28px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .pagina-processos .topo {
+        flex: 0 0 auto;
+    }
+
+    .pagina-processos .topo h1 {
+        font-size: clamp(26px, 2.4vw, 34px);
+    }
+
+    .pagina-processos .topo p {
+        margin-top: 4px;
+        font-size: 14px;
+    }
+
+    .pagina-processos .topo-com-acoes > div::after {
+        margin-top: 10px;
+    }
+
+    .pagina-processos .botao-topo {
+        min-width: 165px;
+        min-height: 44px;
+        padding: 0 20px;
+        font-size: 14px;
+    }
+
+    .pagina-processos .kpis {
+        flex: 0 0 auto;
+        margin: 14px 0 16px;
+        gap: 16px;
+    }
+
+    .pagina-processos .kpi {
+        padding: 14px 20px;
+    }
+
+    .pagina-processos .kpi-valor {
+        font-size: clamp(24px, 2.3vw, 34px);
+    }
+
+    .pagina-processos .kpi-rotulo {
+        margin-top: 4px;
+        font-size: 13px;
+    }
+
+    .pagina-processos .proc-paineis-grid {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .pagina-processos .painel.proc-painel-grafico {
+        padding: 20px 22px;
+    }
+
+    .pagina-processos .area-grafico {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+        width: 100%;
+    }
+}
+
+/* Telas médias e celulares */
+@media (max-width: 1023px) {
+    .pagina-processos .proc-paineis-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pagina-processos .painel.proc-painel-tabela {
+        max-height: 460px;
+    }
 }
 
 @media (max-width: 640px) {

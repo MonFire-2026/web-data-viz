@@ -43,6 +43,42 @@
     gap: 8px;
 }
 
+.acoes-relatorio {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+}
+
+.btn-relatorio {
+    min-height: 40px;
+    padding: 0 16px;
+    color: #fff;
+    background: var(--dashboard-vermelho);
+    border: 0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-relatorio:hover:not(:disabled),
+.btn-relatorio:focus-visible {
+    background: var(--dashboard-vermelho-escuro);
+    outline: 2px solid var(--dashboard-vermelho);
+    outline-offset: 2px;
+}
+
+.btn-relatorio:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+#statusRelatorio {
+    color: var(--dashboard-texto-suave);
+    font-size: 11px;
+    text-align: right;
+}
+
 /* Indicadores */
 .kpis.disco-kpis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -98,7 +134,7 @@
 }
 
 .disco-base {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .disco-graficos .painel + .painel,
@@ -191,44 +227,6 @@
     font-weight: 800;
 }
 
-/* Últimos alertas */
-.lista-alertas {
-    display: grid;
-    gap: 14px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.alerta-item {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    font-size: 14px;
-}
-
-.alerta-item svg {
-    width: 20px;
-    height: 20px;
-}
-
-.alerta-atencao svg { color: var(--disco-atencao); }
-.alerta-critico svg { color: var(--disco-critico); }
-.alerta-ok svg { color: var(--disco-ok); }
-
-.alerta-tempo {
-    color: var(--dashboard-texto-suave);
-    font-size: 13px;
-    white-space: nowrap;
-}
-
-.alerta-vazio {
-    color: var(--dashboard-texto-suave);
-    font-size: 14px;
-    line-height: 1.5;
-}
-
 /* Responsivo */
 @media (max-width: 1100px) {
     .kpis.disco-kpis {
@@ -265,6 +263,15 @@
     .filtro-campo,
     .filtro-campo .campo-edicao {
         width: 100%;
+    }
+
+    .acoes-relatorio {
+        width: 100%;
+        justify-items: stretch;
+    }
+
+    #statusRelatorio {
+        text-align: left;
     }
 
     .disco-grafico {
@@ -364,18 +371,6 @@
         font-size: 18px;
     }
 
-    .lista-alertas {
-        gap: 8px;
-    }
-
-    .alerta-item,
-    .alerta-vazio {
-        font-size: 12px;
-    }
-
-    .alerta-tempo {
-        font-size: 11px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {

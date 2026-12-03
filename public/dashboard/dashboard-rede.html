@@ -51,6 +51,7 @@
             <a href="./dashboardFelipe.html">Disco</a>
             <a href="./dashboard-rede.html" class="ativo" aria-current="page">Rede</a>
             <a href="./dashboardRam.html">RAM</a>
+            <a href="./dashboard-processos.html">Análise de Processos</a>
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
@@ -119,6 +120,11 @@
                 </select>
 
             </div>
+
+            <button class="botao-topo" type="button" onclick="abrirChamado()">
+        <i class="fa-solid fa-ticket"></i>
+        <span>Abrir chamado</span>
+    </button>
 
         </header>
 
@@ -308,6 +314,16 @@
     </script>
 
     <script src="../js/dash-rede.js"></script>
+
+    <script>
+    function abrirChamado() {
+        window.open(
+            "https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2",
+            "_blank",
+            "noopener,noreferrer"
+        );
+    }
+</script>
 
 </body>
 </html>

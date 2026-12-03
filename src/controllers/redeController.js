@@ -9,8 +9,59 @@ function inteiroPositivo(valor) {
         : null;
 }
 
-// Calcula as diferenças entre capturas consecutivas
-function calcularVariacoes(capturas) {
+// Download e Upload: cada captura já representa o tráfego do intervalo.
+function calcularTrafego(capturas) {
+    var historico = [];
+    var total = 0;
+    var ultimaVelocidade = 0;
+
+    for (var i = 0; i < capturas.length; i++) {
+        var atual = capturas[i];
+        var valor = Number(atual.valor);
+
+        if (!Number.isFinite(valor) || valor < 0) {
+            continue;
+        }
+
+        total += valor;
+
+        // A primeira captura não possui intervalo anterior para comparação.
+        if (i === 0) {
+            continue;
+        }
+
+        var anterior = capturas[i - 1];
+
+        var tempoAnterior = new Date(anterior.momento).getTime();
+        var tempoAtual = new Date(atual.momento).getTime();
+
+        var intervaloSegundos = (tempoAtual - tempoAnterior) / 1000;
+
+        if (intervaloSegundos <= 0 || !Number.isFinite(intervaloSegundos)) {
+            continue;
+        }
+
+        // MB transferidos por segundo.
+        var velocidade = valor / intervaloSegundos;
+
+        ultimaVelocidade = velocidade;
+
+        historico.push({
+            momento: atual.momento,
+            variacao: Number(valor.toFixed(4)),
+            porSegundo: Number(velocidade.toFixed(4))
+        });
+    }
+
+    return {
+        total: Number(total.toFixed(4)),
+        ultimaVelocidade: Number(ultimaVelocidade.toFixed(4)),
+        historico: historico
+    };
+}
+
+// Pacotes, erros, descartes e colisões: são contadores acumulados.
+function calcularContadores(capturas) {
     var historico = [];
     var total = 0;
     var ultimaVelocidade = 0;
@@ -26,24 +77,24 @@ function calcularVariacoes(capturas) {
 
         var intervaloSegundos = (tempoAtual - tempoAnterior) / 1000;
 
-        // Ignora intervalos inválidos ou reinicializações do contador
         if (
             diferenca < 0 ||
             intervaloSegundos <= 0 ||
-            !Number.isFinite(diferenca)
+            !Number.isFinite(diferenca) ||
+            !Number.isFinite(intervaloSegundos)
         ) {
             continue;
         }
 
-        var variacaoPorSegundo = diferenca / intervaloSegundos;
+        var porSegundo = diferenca / intervaloSegundos;
 
         total += diferenca;
-        ultimaVelocidade = variacaoPorSegundo;
+        ultimaVelocidade = porSegundo;
 
         historico.push({
             momento: atual.momento,
             variacao: Number(diferenca.toFixed(4)),
-            porSegundo: Number(variacaoPorSegundo.toFixed(4))
+            porSegundo: Number(porSegundo.toFixed(4))
         });
     }
 
@@ -55,7 +106,6 @@ function calcularVariacoes(capturas) {
 }
 
 async function buscarCapturas(req, res) {
-
     var idMaquina = inteiroPositivo(req.params.idMaquina);
     var idEmpresa = inteiroPositivo(req.params.idEmpresa);
 
@@ -72,7 +122,6 @@ async function buscarCapturas(req, res) {
     }
 
     try {
-
         var capturas = await redeModel.buscarCapturasRede(
             idMaquina,
             idEmpresa,
@@ -87,7 +136,7 @@ async function buscarCapturas(req, res) {
             });
         }
 
-        // Separa as capturas de acordo com o código da métrica
+        // Separa as capturas de acordo com o código da métrica.
         var metricas = {};
 
         capturas.forEach(function (captura) {
@@ -98,40 +147,41 @@ async function buscarCapturas(req, res) {
             metricas[captura.codigo].push(captura);
         });
 
-        // Calcula as variações de cada métrica
-        var recebida = calcularVariacoes(
+        // Download e Upload já são valores por intervalo.
+        var recebida = calcularTrafego(
             metricas.REDE_RECEBIDA || []
         );
 
-        var enviada = calcularVariacoes(
+        var enviada = calcularTrafego(
             metricas.REDE_ENVIADA || []
         );
 
-        var pacotesRecebidos = calcularVariacoes(
+        // As demais métricas são contadores acumulados.
+        var pacotesRecebidos = calcularContadores(
             metricas.REDE_PACOTES_RECEBIDOS || []
         );
 
-        var pacotesEnviados = calcularVariacoes(
+        var pacotesEnviados = calcularContadores(
             metricas.REDE_PACOTES_ENVIADOS || []
         );
 
-        var errosRecebidos = calcularVariacoes(
+        var errosRecebidos = calcularContadores(
             metricas.REDE_ERROS_RECEBIDOS || []
         );
 
-        var errosEnviados = calcularVariacoes(
+        var errosEnviados = calcularContadores(
             metricas.REDE_ERROS_ENVIADOS || []
         );
 
-        var descartesRecebidos = calcularVariacoes(
+        var descartesRecebidos = calcularContadores(
             metricas.REDE_DESCARTES_RECEBIDOS || []
         );
 
-        var colisoes = calcularVariacoes(
+        var colisoes = calcularContadores(
             metricas.REDE_COLISOES || []
         );
 
-        // Monta os dados para a dashboard
+        // Monta os dados para o dashboard.
         var resultado = {
             maquina: {
                 id: idMaquina,
@@ -173,7 +223,6 @@ async function buscarCapturas(req, res) {
         return res.status(200).json(resultado);
 
     } catch (erro) {
-
         console.error("Erro ao buscar capturas de rede:", erro);
 
         return res.status(500).send(

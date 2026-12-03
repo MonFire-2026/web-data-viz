@@ -18,7 +18,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 throw new Error("Erro ao consultar máquinas.");
             }
 
-            const maquinas = await resposta.json();
+            const maquinas = (await resposta.json()).filter(function (maquina) {
+                return maquina.situacao === "ATIVA";
+            });
+
+            // Começa pela máquina que recebeu capturas mais recentemente;
+            // podem existir máquinas de demonstração ativas sem dados.
+            maquinas.sort(function (a, b) {
+                const capturaA = Date.parse(a.ultimaCaptura || "") || 0;
+                const capturaB = Date.parse(b.ultimaCaptura || "") || 0;
+                return capturaB - capturaA;
+            });
+
             const filtroMaquina = document.getElementById("filtroMaquina");
 
             filtroMaquina.innerHTML = "";
@@ -33,7 +44,8 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (maquinas.length === 0) {
-                console.error("Nenhuma máquina cadastrada.");
+                document.getElementById("alerta").textContent =
+                    "Nenhuma máquina ativa disponível para monitoramento.";
                 return false;
             }
 
@@ -92,12 +104,16 @@ document.addEventListener("DOMContentLoaded", function () {
         return valor.toFixed(2) + " MB";
     }
 
-    // Formata velocidades em Mbps
-    function formatarVelocidade(valor) {
-        if (!Number.isFinite(valor)) return "--";
+    // Formata velocidades em Mbps ou Kbps
+function formatarVelocidade(valor) {
+    if (!Number.isFinite(valor)) return "--";
 
-        return valor.toFixed(2) + " Mbps";
+    if (valor < 1 && valor > 0) {
+        return (valor * 1000).toFixed(2) + " Kbps";
     }
+
+    return valor.toFixed(2) + " Mbps";
+}
 
     // Aplica o filtro de período
     function filtrarPorPeriodo(dados) {
@@ -334,112 +350,175 @@ document.addEventListener("DOMContentLoaded", function () {
             variacao.toFixed(1) + "%";
     }
 
-    // Atualiza o status da rede
-    // Atualiza a KPI de ocorrências e o status da rede
-function atualizarStatus() {
+    
+    // Atualiza a KPI de saúde da rede
+    function atualizarStatus() {
 
-    const historico = dadosRede.historico;
+        const historico = dadosRede.historico;
 
-    function obterUltimaCaptura(dados) {
-        if (!dados || dados.length === 0) {
-            return null;
+        const estado = document.getElementById("estadoRedeAtual");
+        const titulo = document.getElementById("tituloEstadoRede");
+        const descricao = document.getElementById("statusAlertaRede");
+        const kpi = document.querySelector(".kpi-alerta-destaque");
+
+        // Obtém a captura mais recente de cada métrica
+        function obterUltimaCaptura(dados) {
+
+            if (!dados || dados.length === 0) {
+                return null;
+            }
+
+            return dados.reduce((ultima, atual) => {
+                return obterData(atual) > obterData(ultima)
+                    ? atual
+                    : ultima;
+            });
         }
 
-        return dados.reduce((ultima, atual) => {
-            return obterData(atual) > obterData(ultima)
-                ? atual
-                : ultima;
-        });
+        // Métricas utilizadas na classificação
+        const pacotesRecebidos = obterUltimaCaptura(
+            historico.pacotesRecebidos
+        );
+
+        const pacotesEnviados = obterUltimaCaptura(
+            historico.pacotesEnviados
+        );
+
+        const errosRecebidos = obterUltimaCaptura(
+            historico.errosRecebidos
+        );
+
+        const errosEnviados = obterUltimaCaptura(
+            historico.errosEnviados
+        );
+
+        const descartes = obterUltimaCaptura(
+            historico.descartesRecebidos
+        );
+
+        const colisoes = obterUltimaCaptura(
+            historico.colisoes
+        );
+
+        // Verifica se todas as métricas necessárias possuem dados
+        const metricas = [
+            pacotesRecebidos,
+            pacotesEnviados,
+            errosRecebidos,
+            errosEnviados,
+            descartes,
+            colisoes
+        ];
+
+        const possuiDados = metricas.every(item => item !== null);
+
+        if (!possuiDados) {
+            estado.textContent = "—";
+            titulo.textContent = "Saúde da Rede";
+            descricao.textContent = "Dados insuficientes para classificação";
+
+            kpi.style.background = "#64748b";
+            return;
+        }
+
+        // Quantidade de pacotes processados na última captura
+        const totalPacotes =
+            Number(pacotesRecebidos.variacao || 0) +
+            Number(pacotesEnviados.variacao || 0);
+
+        // Ocorrências identificadas na última captura
+        const totalOcorrencias =
+            Number(errosRecebidos.variacao || 0) +
+            Number(errosEnviados.variacao || 0) +
+            Number(descartes.variacao || 0) +
+            Number(colisoes.variacao || 0);
+
+        // Não classifica quando não houve pacotes no intervalo
+        if (totalPacotes <= 0) {
+            estado.textContent = "—";
+            titulo.textContent = "Saúde da Rede";
+            descricao.textContent = "Aguardando movimentação de pacotes";
+
+            kpi.style.background = "#64748b";
+            return;
+        }
+
+        // Calcula a taxa percentual de ocorrências
+        const taxaOcorrencias =
+            (totalOcorrencias / totalPacotes) * 100;
+
+        const taxaFormatada = taxaOcorrencias.toFixed(2);
+
+        // Classificação da saúde da rede
+        if (taxaOcorrencias < 0.1) {
+
+            estado.textContent = "NORMAL";
+            titulo.textContent = "Rede Operacional";
+
+            descricao.textContent =
+                `Taxa de ocorrências: ${taxaFormatada}%`;
+''
+            kpi.style.background =
+                "linear-gradient(110deg, #087443, #16a765)";
+
+        } else if (taxaOcorrencias <= 1) {
+
+            estado.textContent = "ATENÇÃO";
+            titulo.textContent = "Atenção na Rede";
+
+            descricao.textContent =
+                `Taxa de ocorrências: ${taxaFormatada}%`;
+
+            kpi.style.background =
+                "linear-gradient(110deg, #b7791f, #ecc94b)";
+
+        } else {
+
+            estado.textContent = "CRÍTICO";
+            titulo.textContent = "Problemas na Rede";
+
+            descricao.textContent =
+                `Taxa de ocorrências: ${taxaFormatada}%`;
+
+            kpi.style.background =
+                "linear-gradient(110deg, #b90000, #e31b23)";
+        }
     }
 
-    const ultimaCaptura = [
-        obterUltimaCaptura(historico.errosRecebidos || []),
-        obterUltimaCaptura(historico.errosEnviados || []),
-        obterUltimaCaptura(historico.descartesRecebidos || []),
-        obterUltimaCaptura(historico.colisoes || [])
-    ];
 
-    const possuiDados = ultimaCaptura.some(item => item !== null);
+        // Atualiza toda a dashboard
+    function atualizarDashboard() {
 
-    const estado = document.getElementById("estadoRedeAtual");
-    const titulo = document.getElementById("tituloEstadoRede");
-    const descricao = document.getElementById("statusAlertaRede");
+        if (!dadosRede || !dadosRede.historico) {
+            console.error("Histórico de rede indisponível.");
+            return;
+        }
 
-    const kpi = document.querySelector(".kpi-alerta-destaque");
+        const historico = dadosRede.historico;
 
-    if (!possuiDados) {
-        estado.textContent = "—";
-        titulo.textContent = "Status da Rede";
-        descricao.textContent = "Sem dados disponíveis";
-        return;
+        // Aplica o filtro de período
+        const recebidos = filtrarPorPeriodo(
+            historico.recebimento || []
+        );
+
+        const enviados = filtrarPorPeriodo(
+            historico.envio || []
+        );
+
+        // Atualiza os indicadores principais
+        atualizarIndicadores(recebidos, enviados);
+
+        // Atualiza os gráficos
+        atualizarGraficoTransferencia(recebidos, enviados);
+
+        atualizarGraficoComparativo(recebidos, enviados);
+
+        // Atualiza os picos
+        atualizarPicos(recebidos, enviados);
+
+        // Atualiza a saúde da rede
+        atualizarStatus();
     }
-
-    const possuiProblemas = ultimaCaptura.some(item =>
-        item !== null && Number(item.variacao || 0) > 0
-    );
-
-    if (possuiProblemas) {
-        estado.textContent = "ATENÇÃO";
-        titulo.textContent = "Problemas na Rede";
-        descricao.textContent = "Foram detectadas falhas recentes";
-
-        kpi.style.background =
-            "linear-gradient(110deg, #b90000, #e31b23)";
-
-    } else {
-        estado.textContent = "NORMAL";
-        titulo.textContent = "Rede Operacional";
-        descricao.textContent = "Nenhuma falha na última captura";
-
-        kpi.style.background =
-            "linear-gradient(110deg, #087443, #16a765)";
-    }
-}
-
-    // Atualiza todos os elementos da dashboard
-    // Atualiza todos os elementos da dashboard
-function atualizarDashboard() {
-
-    if (!dadosRede || !dadosRede.historico) {
-        return;
-    }
-
-    const recebidos = filtrarPorPeriodo(
-        dadosRede.historico.recebimento || []
-    );
-
-    const enviados = filtrarPorPeriodo(
-        dadosRede.historico.envio || []
-    );
-
-    const errosRecebidos = filtrarPorPeriodo(
-        dadosRede.historico.errosRecebidos || []
-    );
-
-    const errosEnviados = filtrarPorPeriodo(
-        dadosRede.historico.errosEnviados || []
-    );
-
-    const descartes = filtrarPorPeriodo(
-        dadosRede.historico.descartesRecebidos || []
-    );
-
-    const colisoes = filtrarPorPeriodo(
-        dadosRede.historico.colisoes || []
-    );
-
-    atualizarIndicadores(recebidos, enviados);
-
-    atualizarGraficoTransferencia(recebidos, enviados);
-
-    atualizarGraficoComparativo(recebidos, enviados);
-
-    atualizarPicos(recebidos, enviados);
-
-    atualizarStatus();
-}
-
-    // Carrega os dados da API
     
     // Carrega os dados da API
     async function carregarDashboard() {

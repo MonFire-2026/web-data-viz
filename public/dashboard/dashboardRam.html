@@ -29,6 +29,7 @@
             <a href="./dashboardFelipe.html">Disco</a>
             <a href="./dashboard-rede.html">Rede</a>
             <a href="./dashboardRam.html" class="ativo" aria-current="page">RAM</a>
+            <a href="./dashboard-processos.html">Análise de Processos</a>
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
@@ -86,26 +87,26 @@
             </div>
         </section>
 
-        <section class="painel painel-principal">
-            <div class="cabecalho-painel">
-                <div>
-                    <h2>Evolução do consumo da RAM</h2>
-                    <p>Histórico de utilização da memória do servidor.</p>
+        <div class="ram-paineis-principais">
+            <section class="painel painel-principal">
+                <div class="cabecalho-painel">
+                    <div>
+                        <h2>Evolução do consumo da RAM</h2>
+                        <p>Histórico de utilização da memória do servidor.</p>
+                    </div>
+                    <div class="ram-filtros" role="group" aria-label="Período do gráfico" id="grupoPeriodo">
+                        <button class="chip" type="button" data-periodo="6h">6 horas</button>
+                        <button class="chip ativo" type="button" data-periodo="24h">24 horas</button>
+                        <button class="chip" type="button" data-periodo="7d">7 dias</button>
+                    </div>
                 </div>
-                <div class="ram-filtros" role="group" aria-label="Período do gráfico" id="grupoPeriodo">
-                    <button class="chip" type="button" data-periodo="6h">6 horas</button>
-                    <button class="chip ativo" type="button" data-periodo="24h">24 horas</button>
-                    <button class="chip" type="button" data-periodo="7d">7 dias</button>
+                <div class="area-grafico grafico-executivo-principal">
+                    <canvas id="graficoEvolucao" role="img"
+                        aria-label="Evolução da utilização da RAM em relação ao limite de atenção"></canvas>
                 </div>
-            </div>
-            <div class="area-grafico grafico-executivo-principal">
-                <canvas id="graficoEvolucao" role="img"
-                    aria-label="Evolução da utilização da RAM em relação ao limite de atenção"></canvas>
-            </div>
-        </section>
+            </section>
 
-        <section class="graficos-gerenciais ram-uma-coluna">
-            <div class="painel">
+            <section class="painel ram-painel-pressao">
                 <div class="cabecalho-painel">
                     <div>
                         <h2>Pressão da memória</h2>
@@ -147,8 +148,8 @@
                         Janela de 10 segundos. Barras na escala de 0% a 10%.
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
 
         <p class="status-dashboard" id="statusRam" role="status" aria-live="polite"></p>
     </main>

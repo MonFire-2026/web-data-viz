@@ -30,6 +30,7 @@
             <a href="./dashboardFelipe.html" class="ativo" aria-current="page">Disco</a>
             <a href="./dashboard-rede.html">Rede</a>
             <a href="./dashboardRam.html">RAM</a>
+            <a href="./dashboard-processos.html">Análise de Processos</a>
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
@@ -64,6 +65,13 @@
                         <button class="chip" type="button" data-periodo="7d">7d</button>
                         <button class="chip" type="button" data-periodo="30d">30d</button>
                     </div>
+                </div>
+
+                <div class="acoes-relatorio">
+                    <button class="btn-relatorio" id="btnRelatorioSlack" type="button" disabled>
+                        Gerar e enviar relatório
+                    </button>
+                    <span id="statusRelatorio" role="status" aria-live="polite"></span>
                 </div>
             </div>
         </header>
@@ -152,16 +160,6 @@
                 </dl>
             </div>
 
-            <div class="painel">
-                <div class="cabecalho-painel">
-                    <div>
-                        <h2>Últimos alertas</h2>
-                    </div>
-                </div>
-                <ul class="lista-alertas" id="listaAlertas">
-                    <li class="alerta-vazio">Carregando...</li>
-                </ul>
-            </div>
         </section>
     </main>
 </body>

@@ -13,4 +13,9 @@ router.get("/disco/:idMaquina", function (req, res) {
     dashboardFelipeController.buscarDisco(req, res);
 });
 
+// POST /dashboardFelipe/disco/:idMaquina/relatorio?idEmpresa=&periodo=24h|7d|30d
+router.post("/disco/:idMaquina/relatorio", function (req, res) {
+    dashboardFelipeController.enviarRelatorioDisco(req, res);
+});
+
 module.exports = router;
