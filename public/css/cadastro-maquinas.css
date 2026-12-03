@@ -501,6 +501,40 @@ body.cadastro-maquina-modal-aberto {
     margin-top: 18px;
 }
 
+.pagina-maquinas .acao-desativar-usuario {
+    padding: 7px 11px;
+    color: #b42318;
+    background: #fff;
+    border: 1px solid #efb7b2;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pagina-maquinas .dialogo-desativacao {
+    width: min(480px, calc(100% - 32px));
+    padding: 0;
+    color: var(--dashboard-texto);
+    background: #fff;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 24px 70px rgba(17, 24, 39, 0.34);
+}
+
+.pagina-maquinas .dialogo-desativacao::backdrop { background: rgba(17, 24, 39, 0.62); }
+.pagina-maquinas .dialogo-desativacao form { padding: 24px; }
+.pagina-maquinas .cabecalho-dialogo { display: flex; justify-content: space-between; gap: 16px; }
+.pagina-maquinas .cabecalho-dialogo h2 { margin: 5px 0 0; color: var(--dashboard-azul); font-size: 24px; }
+.pagina-maquinas .cabecalho-dialogo span { color: #b42318; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.pagina-maquinas .botao-fechar-dialogo { padding: 0; background: transparent; border: 0; font-size: 26px; cursor: pointer; }
+.pagina-maquinas .usuario-confirmacao { padding: 14px; background: #f7f9fc; border: 1px solid var(--dashboard-borda); border-left: 4px solid #b42318; border-radius: 8px; }
+.pagina-maquinas .usuario-confirmacao strong, .pagina-maquinas .usuario-confirmacao span { display: block; }
+.pagina-maquinas .acoes-dialogo { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.pagina-maquinas .botao-usuario { padding: 10px 14px; border: 0; border-radius: 7px; font: inherit; font-weight: 700; cursor: pointer; }
+.pagina-maquinas .botao-secundario-usuario { color: var(--dashboard-texto); background: #e9edf3; }
+.pagina-maquinas .botao-perigo-usuario { color: #fff; background: #b42318; }
+
 @media (max-width: 640px) {
     .pagina-maquinas .cadastro-maquina-grade {
         grid-template-columns: 1fr;

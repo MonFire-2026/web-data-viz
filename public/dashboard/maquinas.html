@@ -119,6 +119,19 @@
                 type="button" data-fechar-modal-codigo>Entendi</button>
         </section>
     </div>
+    <dialog class="dialogo-desativacao" id="confirmacao_desativacao_maquina">
+        <form method="dialog">
+            <div class="cabecalho-dialogo"><div><span>Confirmação necessária</span><h2>Desativar máquina?</h2></div>
+                <button class="botao-fechar-dialogo" value="cancel" aria-label="Fechar confirmação">×</button>
+            </div>
+            <p>A máquina deixará de enviar dados e não poderá ser reativada por esta tela.</p>
+            <div class="usuario-confirmacao" id="maquina_confirmacao_desativacao"></div>
+            <div class="acoes-dialogo">
+                <button class="botao-usuario botao-secundario-usuario" value="cancel">Cancelar</button>
+                <button class="botao-usuario botao-perigo-usuario" id="botao_confirmar_desativacao_maquina" type="button">Confirmar desativação</button>
+            </div>
+        </form>
+    </dialog>
 </body>
 
 </html>

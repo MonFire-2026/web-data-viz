@@ -53,6 +53,7 @@ function listarPorEmpresa(idEmpresa) {
             m.ip,
             m.sistema_operacional AS sistemaOperacional,
             m.situacao,
+            CASE WHEN m.ativo = 1 THEN 'Ativo' ELSE 'Inativo' END AS statusAtivo,
             DATE_FORMAT(m.dtHr_ativacao, '%Y-%m-%dT%H:%i:%s') AS dataCadastro,
             DATE_FORMAT(m.dtHr_ativacao, '%Y-%m-%dT%H:%i:%s') AS dataAtivacao,
             DATE_FORMAT(ca.dtHr_inativacao, '%Y-%m-%dT%H:%i:%s') AS codigoExpiraEm,
@@ -84,7 +85,7 @@ function listarPorEmpresa(idEmpresa) {
         GROUP BY
             m.id, m.nome, m.hostname, m.mac, m.ip, m.sistema_operacional,
             m.situacao, m.dtHr_ativacao, m.dtHr_ativacao, ca.dtHr_inativacao,
-            ultima_captura.dtHr_captura
+            ultima_captura.dtHr_captura, m.ativo
         ORDER BY m.nome;
     `;
 
@@ -329,6 +330,49 @@ function regenerarCodigo(idMaquina, idEmpresa, codigoHash, codigoExpiraEm) {
     return database.executar(instrucaoSql, [codigoHash, codigoExpiraEm, idMaquina, idEmpresa]);
 }
 
+function buscarDadosParaDesativacao(idMaquina, idEmpresa, idSolicitante) {
+    return database.executar(`
+        SELECT m.id
+        FROM maquina AS m
+        INNER JOIN usuario AS u ON u.id = ?
+            AND u.fk_empresa = m.fk_empresa
+            AND u.ativo = 1
+        INNER JOIN usuario_cargo AS uc ON uc.fk_usuario = u.id
+            AND uc.dtHr_inativacao IS NULL
+        INNER JOIN cargo AS c ON c.id = uc.fk_cargo
+            AND c.funcao IN ('Administrador', 'Gerente')
+        WHERE m.id = ?
+            AND m.fk_empresa = ?
+            AND m.ativo = 1
+            AND m.situacao IN ('PENDENTE', 'ATIVA')
+        LIMIT 1;
+    `, [idSolicitante, idMaquina, idEmpresa]);
+}
+
+function desativar(idMaquina, idEmpresa) {
+    return database.executarTransacao(async function (transacao) {
+        var resultado = await transacao.executar(`
+            UPDATE maquina
+            SET ativo = 0,
+                situacao = 'INATIVA',
+                dtHr_inativacao = CURRENT_TIMESTAMP,
+                dtHr_atualizacao = CURRENT_TIMESTAMP
+            WHERE id = ?
+                AND fk_empresa = ?
+                AND ativo = 1
+                AND situacao IN ('PENDENTE', 'ATIVA');
+        `, [idMaquina, idEmpresa]);
+        if (resultado.affectedRows == 1) {
+            await transacao.executar(`
+                UPDATE codigo_ativacao
+                SET usado = 1, dtHr_atualizacao = CURRENT_TIMESTAMP
+                WHERE fk_maquina = ? AND usado = 0;
+            `, [idMaquina]);
+        }
+        return resultado;
+    });
+}
+
 module.exports = {
     listarPorEmpresa,
     listarMetricasAtivas,
@@ -338,5 +382,7 @@ module.exports = {
     buscarMaquinaPorEmpresa,
     listarConfiguracao,
     atualizarConfiguracao,
-    regenerarCodigo
+    regenerarCodigo,
+    buscarDadosParaDesativacao,
+    desativar
 };

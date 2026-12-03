@@ -1,5 +1,6 @@
 var maquinasMonFire = [];
 var catalogoComponentesMaquina = [];
+var idMaquinaPendenteDesativacao = null;
 
 var COMPONENTES_CADASTRO_MAQUINA = [
     {
@@ -86,8 +87,13 @@ function montarKpisMaquinas() {
     var aguardandoColetor = maquinasMonFire.filter(function (maquina) {
         return maquina.situacao == "PENDENTE";
     }).length;
+    var ativas = maquinasMonFire.filter(function (maquina) { return maquina.statusAtivo == "Ativo"; }).length;
 
     document.getElementById("kpis_maquinas").innerHTML = `
+        <div class="kpi">
+            <div class="kpi-valor">${ativas}</div>
+            <div class="kpi-rotulo">Máquinas ativas</div>
+        </div>
         <div class="kpi">
             <div class="kpi-valor">${maquinasMonFire.length}</div>
             <div class="kpi-rotulo">Total de máquinas</div>
@@ -112,6 +118,10 @@ function montarTabelaMaquinas() {
 
     var linhas = maquinasMonFire.map(function (maquina) {
         var situacao = maquina.situacao == "PENDENTE" ? "Aguardando ativação" : maquina.situacao;
+        var classe = maquina.situacao == "ATIVA" ? "ok" : maquina.situacao == "INATIVA" ? "inativo" : "manutencao";
+        var acao = maquina.statusAtivo == "Ativo" && usuarioPodeCadastrarMaquina()
+            ? `<button class="acao-desativar-usuario" type="button" data-desativar-maquina="${maquina.id}">Desativar</button>`
+            : '<span class="acao-indisponivel">—</span>';
 
         return `
             <tr>
@@ -121,7 +131,9 @@ function montarTabelaMaquinas() {
                 <td>${escaparHtml(formatarDadoColetor(maquina.sistemaOperacional))}</td>
                 <td>${escaparHtml(formatarDataCadastro(maquina.dataCadastro))}</td>
                 <td>Aguardando métricas</td>
-                <td><span class="selo manutencao">${escaparHtml(situacao)}</span></td>
+                <td><span class="selo ${classe}">${escaparHtml(situacao)}</span></td>
+                <td><span class="selo ${maquina.statusAtivo == "Ativo" ? "ok" : "inativo"}">${escaparHtml(maquina.statusAtivo || "Ativo")}</span></td>
+                <td>${acao}</td>
             </tr>`;
     }).join("");
 
@@ -136,10 +148,46 @@ function montarTabelaMaquinas() {
                     <th>Cadastro</th>
                     <th>Uptime</th>
                     <th>Situação</th>
+                    <th>Status</th>
+                    <th>Ações</th>
                 </tr>
             </thead>
             <tbody>${linhas}</tbody>
         </table>`;
+}
+
+function abrirConfirmacaoDesativacaoMaquina(id) {
+    var maquina = maquinasMonFire.find(function (item) { return Number(item.id) == id; });
+    if (!maquina || maquina.statusAtivo != "Ativo" || !usuarioPodeCadastrarMaquina()) return;
+    idMaquinaPendenteDesativacao = Number(maquina.id);
+    document.getElementById("maquina_confirmacao_desativacao").innerHTML = `<strong>${escaparHtml(maquina.nome)}</strong><span>${escaparHtml(formatarDadoColetor(maquina.mac))}</span>`;
+    document.getElementById("confirmacao_desativacao_maquina").showModal();
+}
+
+async function confirmarDesativacaoMaquina() {
+    var idEmpresa = Number(sessionStorage.ID_EMPRESA);
+    var idSolicitante = Number(sessionStorage.ID_USUARIO);
+    var botao = document.getElementById("botao_confirmar_desativacao_maquina");
+    var mensagem = document.getElementById("mensagem_maquinas");
+    if (!idMaquinaPendenteDesativacao || !Number.isInteger(idEmpresa) || !Number.isInteger(idSolicitante)) return;
+    botao.disabled = true;
+    botao.textContent = "Desativando...";
+    try {
+        var resposta = await fetch("/maquinas/desativar/" + idMaquinaPendenteDesativacao, {
+            method: "PATCH", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idEmpresa, idSolicitante })
+        });
+        if (!resposta.ok) throw new Error(await resposta.text());
+        document.getElementById("confirmacao_desativacao_maquina").close();
+        await carregarMaquinas();
+        mensagem.textContent = "Máquina desativada com sucesso.";
+    } catch (erro) {
+        mensagem.textContent = erro.message || "Não foi possível desativar a máquina.";
+    } finally {
+        idMaquinaPendenteDesativacao = null;
+        botao.disabled = false;
+        botao.textContent = "Confirmar desativação";
+    }
 }
 
 function atualizarTelaMaquinas() {
@@ -500,4 +548,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     atualizarTelaMaquinas();
     carregarMaquinas();
+    document.getElementById("tabela_maquinas").addEventListener("click", function (evento) {
+        var botao = evento.target.closest("[data-desativar-maquina]");
+        if (botao) abrirConfirmacaoDesativacaoMaquina(Number(botao.dataset.desativarMaquina));
+    });
+    document.getElementById("botao_confirmar_desativacao_maquina").addEventListener("click", confirmarDesativacaoMaquina);
+    document.getElementById("confirmacao_desativacao_maquina").addEventListener("close", function () {
+        idMaquinaPendenteDesativacao = null;
+    });
 });
