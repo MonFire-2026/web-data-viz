@@ -107,6 +107,14 @@
     margin-top: 20px;
 }
 
+.botao-relatorio-rede { white-space: nowrap; }
+.status-relatorio-rede { margin: 12px 0; color: #1d293d; }
+.status-relatorio-rede:empty { display: none; }
+@media (max-width: 1100px) {
+    .acoes-rede { flex-wrap: wrap; }
+    .botao-relatorio-rede { flex-basis: 100%; justify-content: center; }
+}
+
 .rede-graficos-principais .painel,
 .rede-graficos-secundarios .painel {
     margin-top: 0;

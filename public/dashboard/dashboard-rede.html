@@ -120,6 +120,11 @@
 
                 </select>
 
+                <button class="botao-topo botao-relatorio-rede" id="botaoRelatorioRede" type="button">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Enviar relatório PDF ao Slack</span>
+                </button>
+
             </div>
 
             <button class="botao-topo" type="button" onclick="abrirChamado()">
@@ -302,6 +307,7 @@
 
         <!-- MENSAGENS DE ALERTA -->
         <div id="alerta"></div>
+        <p id="statusRelatorioRede" class="status-relatorio-rede" role="status" aria-live="polite"></p>
 
     </main>
 

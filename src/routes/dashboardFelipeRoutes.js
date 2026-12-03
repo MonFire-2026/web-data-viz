@@ -18,4 +18,9 @@ router.post("/disco/:idMaquina/relatorio", function (req, res) {
     dashboardFelipeController.enviarRelatorioDisco(req, res);
 });
 
+// POST /dashboardFelipe/rede/:idMaquina/relatorio?idEmpresa=&periodo=12|24|7|30
+router.post("/rede/:idMaquina/relatorio", function (req, res) {
+    dashboardFelipeController.enviarRelatorioRede(req, res);
+});
+
 module.exports = router;
