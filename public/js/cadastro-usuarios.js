@@ -3,20 +3,34 @@ function usuarioPodeCadastrarUsuario() {
     return nivel != undefined && (nivel.valor == "administrador" || nivel.valor == "gerente");
 }
 
-function preencherNiveisDeAcesso() {
+async function preencherNiveisDeAcesso() {
     var seletorNivel = document.getElementById("nivel_usuario_select");
     if (!seletorNivel) return;
-
-    var niveisPermitidos = obterNiveisPermitidos();
-
-    seletorNivel.innerHTML = "";
-
-    niveisPermitidos.forEach(function (nivel) {
-        var opcao = document.createElement("option");
-        opcao.value = nivel.valor;
-        opcao.textContent = nivel.rotulo;
-        seletorNivel.appendChild(opcao);
-    });
+    seletorNivel.disabled = true;
+    seletorNivel.innerHTML = '<option value="">Carregando cargos...</option>';
+    try {
+        var resposta = await fetch("/cargos/listar");
+        if (!resposta.ok) throw new Error("Não foi possível carregar os cargos.");
+        var cargos = await resposta.json();
+        if (!Array.isArray(cargos) || cargos.length == 0) throw new Error("Nenhum cargo está cadastrado.");
+        cargos.sort(function (a, b) {
+            return String(a.funcao).localeCompare(String(b.funcao), "pt-BR", { sensitivity: "base" });
+        });
+        seletorNivel.innerHTML = "";
+        var nivelAtual = normalizarNivelUsuario(sessionStorage.CARGO_USUARIO);
+        cargos.forEach(function (cargo) {
+            if (nivelAtual && nivelAtual.valor == "gerente" && String(cargo.funcao).toLocaleLowerCase("pt-BR") == "administrador") return;
+            var opcao = document.createElement("option");
+            opcao.value = cargo.funcao;
+            opcao.textContent = cargo.funcao;
+            seletorNivel.appendChild(opcao);
+        });
+    } catch (erro) {
+        seletorNivel.innerHTML = '<option value="">Não foi possível carregar os cargos</option>';
+        exibirMensagemCadastroUsuario(erro.message || "Não foi possível carregar os cargos.", "erro");
+    } finally {
+        seletorNivel.disabled = seletorNivel.options.length == 0 || !seletorNivel.value;
+    }
 }
 
 function preencherDadosDaSessao() {
@@ -54,8 +68,9 @@ function exibirMensagemCadastroUsuario(texto, tipo, campo) {
 }
 
 function nivelSelecionadoEhPermitido(valorSelecionado) {
-    return obterNiveisPermitidos().some(function (nivel) {
-        return nivel.valor == valorSelecionado;
+    var seletor = document.getElementById("nivel_usuario_select");
+    return Array.from(seletor.options).some(function (opcao) {
+        return opcao.value == valorSelecionado && !opcao.disabled;
     });
 }
 
@@ -126,7 +141,7 @@ async function cadastrarUsuario(evento) {
                 emailServer: email,
                 senhaServer: senha,
                 confirmacaoSenhaServer: confirmacao,
-                cargoServer: nivelSelect.options[nivelSelect.selectedIndex].textContent,
+                cargoServer: nivelSelect.value,
                 codigoServer: idEmpresa
             })
         });
@@ -166,23 +181,49 @@ document.addEventListener("DOMContentLoaded", function () {
 var usuariosMonFire = [];
 
 var filtrosUsuarios = {
-    cargo: ["administrador", "gerente", "tecnico", "comum"],
+    cargo: [],
     situacao: ["Ativo", "Inativo"]
 };
+
+function normalizarCargoParaFiltro(cargo) {
+    return String(cargo || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+}
+
+function atualizarFiltrosDeCargo(preservarSelecao) {
+    var opcoes = document.getElementById("opcoes_filtro_cargo_usuarios");
+    if (!opcoes) return;
+    var jaPossuiaOpcoes = opcoes.querySelectorAll("input[type='checkbox']").length > 0;
+    var selecionados = preservarSelecao
+        ? coletarValoresMarcados(opcoes)
+        : [];
+    var cargos = Array.from(new Map(usuariosMonFire.map(function (usuario) {
+        return [usuario.cargoValor, usuario.cargo];
+    })).entries()).sort(function (a, b) {
+        return a[1].localeCompare(b[1], "pt-BR", { sensitivity: "base" });
+    });
+    opcoes.innerHTML = cargos.map(function (item) {
+        var valor = escaparHtml(item[0]);
+        var nome = escaparHtml(item[1]);
+        var marcado = !preservarSelecao || !jaPossuiaOpcoes || selecionados.includes(item[0]);
+        return `<label><input type="checkbox" value="${valor}"${marcado ? " checked" : ""}> ${nome}</label>`;
+    }).join("");
+    filtrosUsuarios.cargo = cargos.filter(function (item) {
+        return !preservarSelecao || !jaPossuiaOpcoes || selecionados.includes(item[0]);
+    }).map(function (item) { return item[0]; });
+}
 
 var ordenacaoUsuarios = { campo: "nome", direcao: "asc" };
 var idUsuarioPendenteDesativacao = null;
 
 function prepararUsuarioParaTela(usuario) {
     var dataUltimoAcesso = new Date(usuario.ultimoAcesso);
-    var nivel = normalizarNivelUsuario(usuario.cargo);
 
     return {
         id: usuario.id,
         nome: usuario.nome,
         email: usuario.email,
         cargo: usuario.cargo,
-        cargoValor: nivel ? nivel.valor : "",
+        cargoValor: usuario.cargo,
         ultimoAcesso: Number.isNaN(dataUltimoAcesso.getTime())
             ? "Não informado"
             : dataUltimoAcesso.toLocaleString("pt-BR", {
@@ -215,9 +256,11 @@ async function carregarUsuarios() {
 
         var usuarios = await resposta.json();
         usuariosMonFire = usuarios.map(prepararUsuarioParaTela);
+        atualizarFiltrosDeCargo(true);
         mensagem.textContent = "";
     } catch (erro) {
         usuariosMonFire = [];
+        atualizarFiltrosDeCargo(false);
         mensagem.textContent = erro.message || "Não foi possível carregar os usuários.";
     }
 
@@ -235,7 +278,7 @@ function escaparHtml(valor) {
 
 function obterIndiceNivel(valor) {
     return NIVEIS_ACESSO_MONFIRE.findIndex(function (nivel) {
-        return nivel.valor == valor;
+        return nivel.valor == normalizarCargoParaFiltro(valor);
     });
 }
 
@@ -245,7 +288,9 @@ function usuarioPodeSerDesativado(usuario) {
     var indiceNivelAtual = obterIndiceNivel(obterNivelUsuarioAtual().valor);
     var indiceNivelAlvo = obterIndiceNivel(usuario.cargoValor);
 
-    return indiceNivelAtual >= 0 && indiceNivelAlvo > indiceNivelAtual;
+    if (indiceNivelAtual < 0) return false;
+    if (indiceNivelAlvo < 0) return true;
+    return indiceNivelAlvo > indiceNivelAtual;
 }
 
 function montarKpisUsuarios() {
@@ -274,8 +319,15 @@ function compararUsuarios(usuarioA, usuarioB) {
     var valorB = usuarioB[campo];
 
     if (campo == "cargo") {
-        valorA = obterIndiceNivel(usuarioA.cargoValor);
-        valorB = obterIndiceNivel(usuarioB.cargoValor);
+        var nivelA = obterIndiceNivel(usuarioA.cargoValor);
+        var nivelB = obterIndiceNivel(usuarioB.cargoValor);
+        if (nivelA >= 0 && nivelB >= 0) {
+            valorA = nivelA;
+            valorB = nivelB;
+        } else {
+            valorA = usuarioA.cargo;
+            valorB = usuarioB.cargo;
+        }
     }
 
     var resultado = typeof valorA == "number" && typeof valorB == "number"
@@ -287,7 +339,7 @@ function compararUsuarios(usuarioA, usuarioB) {
 
 function obterUsuariosVisiveis() {
     return usuariosMonFire.filter(function (usuario) {
-        return filtrosUsuarios.cargo.includes(usuario.cargoValor)
+        return (filtrosUsuarios.cargo.length == 0 || filtrosUsuarios.cargo.includes(usuario.cargoValor))
             && filtrosUsuarios.situacao.includes(usuario.situacao);
     }).sort(compararUsuarios);
 }
@@ -473,6 +525,7 @@ function inicializarPaginaUsuarios() {
     if (!document.getElementById("tabela_usuarios")) return;
 
     atualizarTelaUsuarios();
+    atualizarFiltrosDeCargo(false);
     carregarUsuarios();
 
     if (usuarioPodeCadastrarUsuario()) {
