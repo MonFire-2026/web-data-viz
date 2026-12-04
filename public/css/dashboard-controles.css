@@ -1,0 +1,83 @@
+/* Estilo compartilhado dos filtros e do acesso a chamados nas dashboards. */
+.controles-dashboard {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.controles-dashboard .campo-controle-dashboard,
+.controles-dashboard > label {
+    display: grid;
+    gap: 7px;
+    min-width: 150px;
+    color: var(--dashboard-texto-suave);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.controles-dashboard select {
+    min-width: 150px;
+    min-height: 42px;
+    padding: 0 36px 0 14px;
+    color: var(--dashboard-texto);
+    background: var(--dashboard-superficie);
+    border: 1px solid var(--dashboard-borda);
+    border-radius: 8px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.controles-dashboard select:focus-visible {
+    border-color: var(--dashboard-azul-claro);
+    outline: 2px solid rgba(51, 68, 95, 0.18);
+}
+
+.botao-chamado-dashboard {
+    min-width: 168px;
+    min-height: 44px;
+    padding-inline: 18px;
+    color: #fff;
+    background: var(--dashboard-azul-claro);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.botao-chamado-dashboard:hover,
+.botao-chamado-dashboard:focus-visible {
+    background: var(--dashboard-azul);
+    outline: 3px solid rgba(51, 68, 95, 0.18);
+    outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+    .controles-dashboard {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 640px) {
+    .controles-dashboard {
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: stretch;
+    }
+
+    .controles-dashboard > label,
+    .controles-dashboard .campo-controle-dashboard,
+    .controles-dashboard select,
+    .botao-chamado-dashboard {
+        width: 100%;
+        min-width: 0;
+    }
+}

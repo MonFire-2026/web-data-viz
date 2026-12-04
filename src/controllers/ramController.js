@@ -27,12 +27,30 @@ function arredondar(valor) {
     return valor === null || valor === undefined ? 0 : Number(Number(valor).toFixed(6));
 }
 
+<<<<<<< Updated upstream
 // GET /ram/resumo/:idEmpresa/:idMaquina
+=======
+function lerIdMaquina(req, res) {
+    if (!req.query.idMaquina) return null;
+    var id = Number(req.query.idMaquina);
+    if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).send("idMaquina inválido.");
+        return undefined;
+    }
+    return id;
+}
+
+// GET /ram/resumo/:idEmpresa  -> mesmo objeto que o dashboardRam.html esperava
+>>>>>>> Stashed changes
 async function resumo(req, res) {
     var idEmpresa = lerIdEmpresa(req, res);
     if (idEmpresa === null) return;
     var idMaquina = lerIdMaquina(req, res);
+<<<<<<< Updated upstream
     if (idMaquina === null) return;
+=======
+    if (idMaquina === undefined) return;
+>>>>>>> Stashed changes
 
     try {
         var linhas = await ramModel.buscarResumo(idEmpresa, idMaquina);
@@ -62,19 +80,31 @@ async function resumo(req, res) {
     }
 }
 
+<<<<<<< Updated upstream
 // GET /ram/evolucao/:idEmpresa/:idMaquina/:periodo   (6h | 24h | 7d)
+=======
+// GET /ram/evolucao/:idEmpresa/:periodo   (24h | 7d | 30d)
+>>>>>>> Stashed changes
 async function evolucao(req, res) {
     var idEmpresa = lerIdEmpresa(req, res);
     if (idEmpresa === null) return;
     var idMaquina = lerIdMaquina(req, res);
+<<<<<<< Updated upstream
     if (idMaquina === null) return;
+=======
+    if (idMaquina === undefined) return;
+>>>>>>> Stashed changes
 
     if (!ramModel.PERIODOS[req.params.periodo]) {
-        return res.status(400).send("Período inválido. Use 6h, 24h ou 7d.");
+        return res.status(400).send("Período inválido. Use 24h, 7d ou 30d.");
     }
 
     try {
+<<<<<<< Updated upstream
         var linhas = await ramModel.buscarEvolucao(idEmpresa, idMaquina, req.params.periodo);
+=======
+        var linhas = await ramModel.buscarEvolucao(idEmpresa, req.params.periodo, idMaquina);
+>>>>>>> Stashed changes
         res.json(linhas.map(function (l) {
             return { instante: l.instante, valor: Number(l.valor) };
         }));
@@ -84,6 +114,7 @@ async function evolucao(req, res) {
     }
 }
 
+<<<<<<< Updated upstream
 function enviarMensagemSlack(token, canalId, texto) {
     return new Promise(function (resolve, reject) {
         var corpo = JSON.stringify({ channel: canalId, text: texto });
@@ -220,3 +251,6 @@ async function enviarRelatorioSlack(req, res) {
 }
 
 module.exports = { resumo, evolucao, enviarRelatorioSlack };
+=======
+module.exports = { resumo, evolucao };
+>>>>>>> Stashed changes

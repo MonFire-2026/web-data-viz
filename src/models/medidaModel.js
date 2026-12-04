@@ -69,7 +69,17 @@ function buscarCapturasPorComponente(idEmpresa, codigoComponente, limiteLinhas) 
     return database.executar(instrucaoSql, [idEmpresa, codigoComponente]);
 }
 
-function buscarCapturasParaResumo(idEmpresa, quantidadeSemanas, limiteLinhas) {
+function buscarCapturasParaResumo(idEmpresa, dias, limiteLinhas, idMaquina, codigo) {
+    var filtros = [];
+    var parametros = [idEmpresa];
+    if (idMaquina !== null && idMaquina !== undefined) {
+        filtros.push("AND m.id = ?");
+        parametros.push(idMaquina);
+    }
+    if (codigo && codigo !== "TODOS") {
+        filtros.push("AND tc.codigo = ?");
+        parametros.push(codigo);
+    }
     var instrucaoSql = `
         SELECT
             c.id AS idCaptura,
@@ -90,21 +100,22 @@ function buscarCapturasParaResumo(idEmpresa, quantidadeSemanas, limiteLinhas) {
             ON na.id = ma.fk_nivel_alerta
             AND na.estado IN ('Atenção', 'Crítico')
         WHERE m.fk_empresa = ?
-            AND c.dtHr_captura >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ${quantidadeSemanas} WEEK)
+            AND c.dtHr_captura >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ${dias} DAY)
             AND tc.codigo IN (
                 'CPU_USO', 'RAM_USO', 'DISCO_USO',
                 'REDE_RECEBIDA', 'REDE_ENVIADA'
             )
+            ${filtros.join("\n            ")}
         GROUP BY
             c.id, m.id, m.nome, tc.codigo, c.valor, c.dtHr_captura
         ORDER BY c.dtHr_captura DESC
         LIMIT ${limiteLinhas};
     `;
 
-    return database.executar(instrucaoSql, [idEmpresa]);
+    return database.executar(instrucaoSql, parametros);
 }
 
-function buscarCorrelacaoProcessos(idMaquina, limite = 10){
+function buscarCorrelacaoProcessos(idMaquina, limite = 10, dias = 30){
     var instrucaoSql = `
         SELECT
             c.id AS idCaptura,
@@ -119,6 +130,7 @@ function buscarCorrelacaoProcessos(idMaquina, limite = 10){
         INNER JOIN captura_aplicativo AS ca ON ca.fk_captura = c.id
         WHERE cm.fk_maquina = ${idMaquina}
         AND tc.codigo = 'RAM_USO'
+        AND c.dtHr_captura >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ${dias} DAY)
         GROUP BY c.id, c.dtHr_captura, c.valor
         ORDER BY c.dtHr_captura DESC, c.id DESC
         LIMIT ${limite};

@@ -17,6 +17,10 @@ if (window.ChartBoxPlot) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    // Mantém o enquadramento inicial combinado para deixar o início dos gráficos visível.
+    if (window.location.hash === '' && window.scrollY === 0) {
+        window.requestAnimationFrame(function () { window.scrollTo(0, 100); });
+    }
     carregarMaquinasPicos();
     document.getElementById('filtroPeriodo').addEventListener('change', carregarDashboardPicos);
     document.getElementById('filtroComponente').addEventListener('change', carregarDashboardPicos);

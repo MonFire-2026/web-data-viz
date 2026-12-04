@@ -30,6 +30,19 @@
     flex-wrap: wrap;
 }
 
+.acoes-picos-botoes {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.acoes-picos-botoes .botao-chamado-dashboard,
+.acoes-picos-botoes .botao-relatorio-picos {
+    min-height: 42px;
+}
+
 .filtros-picos label {
     display: grid;
     gap: 7px;
@@ -516,6 +529,11 @@
 
     .botao-relatorio-picos {
         width: 100%;
+    }
+
+    .acoes-picos-botoes {
+        display: grid;
+        grid-template-columns: 1fr;
     }
 
     .filtros-picos label {

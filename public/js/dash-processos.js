@@ -1,6 +1,7 @@
 const CONFIG_DASH = {
     INTERVALO_ATUALIZACAO_MS: 10000,
     LIMITE_HISTORICO_GRAFICO: 10,
+    PERIODO_PADRAO_DIAS: 30,
     LIMITE_TABELA_APLICATIVOS: 10,
     LIMIAR_RISCO_ALTO: 60.0,
     LIMIAR_RISCO_MODERADO: 45.0,
@@ -22,9 +23,19 @@ const CONFIG_DASH = {
 let graficoCorrelacao = null;
 let timerAtualizacao = null;
 let idMaquinaMonitorada = null;
+let periodoProcessosDias = CONFIG_DASH.PERIODO_PADRAO_DIAS;
 
 window.addEventListener("DOMContentLoaded", async () => {
     definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO);
+    document.getElementById("seletorMaquinas").addEventListener("change", async (evento) => {
+        idMaquinaMonitorada = Number(evento.target.value);
+        atualizarMensagemMaquinaSelecionada();
+        await atualizarDashboardProcessos();
+    });
+    document.getElementById("filtroPeriodoProcessos").addEventListener("change", async (evento) => {
+        periodoProcessosDias = Number(evento.target.value);
+        await atualizarDashboardProcessos();
+    });
     await identificarMaquinaCliente();
     await atualizarDashboardProcessos();
 
@@ -37,11 +48,6 @@ window.addEventListener("DOMContentLoaded", async () => {
 async function identificarMaquinaCliente() {
     const params = new URLSearchParams(window.location.search);
     const idUrl = params.get("idMaquina");
-    if (idUrl) {
-        idMaquinaMonitorada = idUrl;
-        return;
-    }
-
     const idEmpresa = sessionStorage.getItem("ID_EMPRESA");
     if (!idEmpresa) {
         idMaquinaMonitorada = sessionStorage.getItem("ID_MAQUINA") || 2;
@@ -52,9 +58,29 @@ async function identificarMaquinaCliente() {
         const resp = await fetch(`/maquinas/listar/${idEmpresa}`);
         if (!resp.ok) throw new Error("Falha ao buscar máquinas");
 
-        const maquinas = await resp.json();
+        const maquinas = (await resp.json()).filter((maquina) => maquina.situacao === "ATIVA");
         if (!Array.isArray(maquinas) || maquinas.length === 0) {
             idMaquinaMonitorada = 2;
+            return;
+        }
+
+        const seletor = document.getElementById("seletorMaquinas");
+        seletor.innerHTML = "";
+        maquinas.forEach((maquina) => {
+            const opcao = document.createElement("option");
+            opcao.value = maquina.id;
+            opcao.textContent = maquina.nome;
+            opcao.dataset.detalhes = maquina.hostname || maquina.ip
+                ? ` (${[maquina.hostname, maquina.ip].filter(Boolean).join(" - ")})`
+                : "";
+            seletor.appendChild(opcao);
+        });
+
+        const maquinaUrl = maquinas.find((maquina) => String(maquina.id) === idUrl);
+        if (maquinaUrl) {
+            idMaquinaMonitorada = Number(maquinaUrl.id);
+            seletor.value = String(maquinaUrl.id);
+            atualizarMensagemMaquinaSelecionada();
             return;
         }
 
@@ -72,15 +98,21 @@ async function identificarMaquinaCliente() {
             }
         }
 
-        idMaquinaMonitorada = escolhida.id;
-        definirTexto(
-            CONFIG_DASH.IDS.mensagemMaquinas,
-            `Instância monitorada: ${escolhida.nome} (${escolhida.hostname} - IP ${escolhida.ip})`
-        );
+        idMaquinaMonitorada = Number(escolhida.id);
+        seletor.value = String(escolhida.id);
+        atualizarMensagemMaquinaSelecionada();
     } catch (erro) {
         console.error("Erro ao identificar VM02:", erro);
         idMaquinaMonitorada = sessionStorage.getItem("ID_MAQUINA") || 2;
     }
+}
+
+function atualizarMensagemMaquinaSelecionada() {
+    const seletor = document.getElementById("seletorMaquinas");
+    const maquina = seletor && Array.from(seletor.options).find((opcao) => Number(opcao.value) === Number(idMaquinaMonitorada));
+    if (!maquina) return;
+    const detalhes = maquina.dataset.detalhes || "";
+    definirTexto(CONFIG_DASH.IDS.mensagemMaquinas, `Instância monitorada: ${maquina.textContent}${detalhes}`);
 }
 
 async function atualizarDashboardProcessos() {
@@ -93,7 +125,7 @@ async function atualizarDashboardProcessos() {
     try {
         const [respAtual, respCorrelacao] = await Promise.all([
             fetch(`/medidas/processos/atual/${idMaquina}`),
-            fetch(`/medidas/processos/correlacao/${idMaquina}?limite=${CONFIG_DASH.LIMITE_HISTORICO_GRAFICO}`)
+            fetch(`/medidas/processos/correlacao/${idMaquina}?limite=${CONFIG_DASH.LIMITE_HISTORICO_GRAFICO}&dias=${periodoProcessosDias}`)
         ]);
 
         if (respAtual.status === 200) {

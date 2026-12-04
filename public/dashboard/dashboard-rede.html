@@ -14,6 +14,7 @@
 
     <link rel="stylesheet" href="../css/dashboard.css">
     <link rel="stylesheet" href="../css/dash-helena.css">
+    <link rel="stylesheet" href="../css/dashboard-controles.css">
 
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
@@ -101,35 +102,34 @@
                 </p>
             </div>
 
-            <div class="acoes-rede">
-
-                <select id="filtroMaquina"
-                    class="filtro-select"
-                    aria-label="Selecionar máquina">
+            <div class="acoes-rede controles-dashboard">
+                <label class="campo-controle-dashboard" for="filtroMaquina">Máquinas
+                    <select id="filtroMaquina" class="filtro-select" aria-label="Selecionar máquina">
 
                     <option value="">
                         Todas as máquinas
                     </option>
 
-                </select>
-
-                <select id="filtroPeriodo"
-                    class="filtro-select"
-                    aria-label="Selecionar período">
+                    </select>
+                </label>
+                <label class="campo-controle-dashboard" for="filtroPeriodo">Período
+                    <select id="filtroPeriodo" class="filtro-select" aria-label="Selecionar período">
 
                     <option value="24">Últimas 24 horas</option>
                     <option value="12">Últimas 12 horas</option>
                     <option value="7">Últimos 7 dias</option>
                     <option value="30">Últimos 30 dias</option>
 
-                </select>
-
+                    </select>
+                </label>
             </div>
-
-            <button class="botao-topo botao-relatorio-rede" id="botaoRelatorioRede" type="button">
-                <i class="fa-solid fa-file-pdf"></i>
-                <span>Enviar relatório PDF ao Slack</span>
-            </button>
+            <div class="controles-dashboard">
+                <button class="botao-topo botao-relatorio-rede" id="botaoRelatorioRede" type="button">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Enviar relatório PDF ao Slack</span>
+                </button>
+                <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
+            </div>
 
         </header>
 

@@ -44,9 +44,11 @@
 }
 
 .acoes-relatorio {
-    display: grid;
-    justify-items: end;
-    gap: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .btn-relatorio {
@@ -74,6 +76,8 @@
 }
 
 #statusRelatorio {
+    flex-basis: 100%;
+    text-align: right;
     color: var(--dashboard-texto-suave);
     font-size: 11px;
     text-align: right;

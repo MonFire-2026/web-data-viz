@@ -186,14 +186,15 @@ function identificarIncidentes(capturas) {
     return incidentes;
 }
 
-function montarResumoGerencial(capturas) {
+function montarResumoGerencial(capturas, quantidadeSemanas) {
+    quantidadeSemanas = quantidadeSemanas || QUANTIDADE_SEMANAS_RESUMO;
     var incidentes = identificarIncidentes(capturas);
     var semanaAtual = inicioDaSemana(new Date());
     var primeiraSemana = new Date(semanaAtual);
-    primeiraSemana.setDate(primeiraSemana.getDate() - (QUANTIDADE_SEMANAS_RESUMO - 1) * 7);
+    primeiraSemana.setDate(primeiraSemana.getDate() - (quantidadeSemanas - 1) * 7);
 
     var semanas = [];
-    for (var indice = 0; indice < QUANTIDADE_SEMANAS_RESUMO; indice++) {
+    for (var indice = 0; indice < quantidadeSemanas; indice++) {
         var inicio = new Date(primeiraSemana);
         inicio.setDate(inicio.getDate() + indice * 7);
         semanas.push({
@@ -242,7 +243,7 @@ function montarResumoGerencial(capturas) {
     }));
 
     return {
-        periodoSemanas: QUANTIDADE_SEMANAS_RESUMO,
+        periodoSemanas: quantidadeSemanas,
         kpis: {
             incidentesSemana: incidentesSemanaAtual.length,
             maquinasAfetadas: maquinasAfetadas.size,
@@ -275,12 +276,28 @@ function buscarResumoGerencial(req, res) {
         return res.status(400).send("Informe uma empresa válida.");
     }
 
+    var dias = Number(req.query.dias || 56);
+    var idMaquina = req.query.idMaquina ? Number(req.query.idMaquina) : null;
+    var codigo = String(req.query.codigo || "TODOS").toUpperCase();
+    var codigosValidos = CODIGOS_PERMITIDOS.concat("TODOS");
+    if (![7, 30, 90, 56].includes(dias)) {
+        return res.status(400).send("Período inválido. Use 7, 30, 56 ou 90 dias.");
+    }
+    if (idMaquina !== null && (!Number.isInteger(idMaquina) || idMaquina <= 0)) {
+        return res.status(400).send("Informe uma máquina válida.");
+    }
+    if (!codigosValidos.includes(codigo)) {
+        return res.status(400).send("Informe uma métrica válida.");
+    }
+    var quantidadeSemanas = dias === 56 ? 8 : Math.ceil(dias / 7) + 1;
     medidaModel.buscarCapturasParaResumo(
         idEmpresa,
-        QUANTIDADE_SEMANAS_RESUMO,
-        LIMITE_CAPTURAS_RESUMO
+        dias,
+        LIMITE_CAPTURAS_RESUMO,
+        idMaquina,
+        codigo
     ).then(function (capturas) {
-        res.status(200).json(montarResumoGerencial(capturas));
+        res.status(200).json(montarResumoGerencial(capturas, quantidadeSemanas));
     }).catch(function (erro) {
         console.error("Erro ao montar resumo gerencial:", erro.message);
         res.status(500).send("Não foi possível montar o resumo gerencial.");
@@ -288,14 +305,21 @@ function buscarResumoGerencial(req, res) {
 }
 
 function buscarCorrelacaoProcessos(req, res){
-    var idMaquina = req.params.idMaquina;
-    var limite = req.params.limite || 10;
+    var idMaquina = Number(req.params.idMaquina);
+    var limite = Number(req.query.limite || 10);
+    var dias = Number(req.query.dias || 30);
 
-    if(!idMaquina){
-        return res.status(400).send("O idMaquina está indefinido!");
+    if (!Number.isInteger(idMaquina) || idMaquina <= 0) {
+        return res.status(400).send("Informe uma máquina válida.");
+    }
+    if (!Number.isInteger(limite) || limite < 1 || limite > 100) {
+        return res.status(400).send("O limite deve ser um inteiro entre 1 e 100.");
+    }
+    if (![1, 7, 30].includes(dias)) {
+        return res.status(400).send("Período inválido. Use 1, 7 ou 30 dias.");
     }
 
-    medidaModel.buscarCorrelacaoProcessos(idMaquina, limite)
+    medidaModel.buscarCorrelacaoProcessos(idMaquina, limite, dias)
         .then(function (resultado){
             if(resultado.length > 0){
                 res.status(200).json(resultado);
