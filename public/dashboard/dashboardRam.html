@@ -54,17 +54,6 @@
                 <h1>Diagnóstico da Memória RAM</h1>
                 <p>Acompanhamento da utilização e do comportamento da memória do servidor.</p>
             </div>
-<<<<<<< Updated upstream
-            <span class="ram-topo-acoes">
-                <label class="ram-servidor ram-seletor" for="selMaquinaRam">
-                    <i class="ram-bolinha" aria-hidden="true"></i>
-                    <span>Servidor</span>
-                    <select id="selMaquinaRam" aria-label="Servidor para métricas de RAM" disabled>
-                        <option>Carregando máquinas...</option>
-                    </select>
-                </label>
-                <button class="botao-topo" type="button" id="btnEnviarRelatorioSlack" disabled>
-=======
             <span class="ram-topo-acoes controles-dashboard">
                 <label class="campo-controle-dashboard" for="filtroMaquinaRam">Máquinas
                     <select id="filtroMaquinaRam"><option value="">Carregando máquinas...</option></select>
@@ -77,7 +66,6 @@
                     </select>
                 </label>
                 <button class="botao-topo" type="button" id="btnBaixarRelatorios">
->>>>>>> Stashed changes
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M22 2 11 13M22 2 15 22 11 13 2 9 22 2" />
@@ -197,11 +185,7 @@
 
         let graficoEvolucao;
         let periodoAtual = '24h';
-<<<<<<< Updated upstream
-        let idMaquinaAtual = null;
-=======
         let maquinaAtual = null;
->>>>>>> Stashed changes
 
         Chart.defaults.font.family = "'Segoe UI', Tahoma, sans-serif";
         Chart.defaults.color = '#5a6b85';
@@ -213,18 +197,6 @@
 
         window.addEventListener('load', iniciar);
 
-<<<<<<< Updated upstream
-        async function iniciar() {
-            document.querySelectorAll('#grupoPeriodo .chip').forEach(function (botao) {
-                botao.addEventListener('click', function () {
-                    document.querySelectorAll('#grupoPeriodo .chip').forEach(function (b) {
-                        b.classList.remove('ativo');
-                    });
-                    botao.classList.add('ativo');
-                    periodoAtual = botao.dataset.periodo;
-                    carregarEvolucao();
-                });
-=======
         function iniciar() {
             document.getElementById('filtroMaquinaRam').addEventListener('change', function (evento) {
                 maquinaAtual = evento.target.value;
@@ -233,7 +205,6 @@
             document.getElementById('filtroPeriodoRam').addEventListener('change', function (evento) {
                 periodoAtual = evento.target.value;
                 carregarEvolucao();
->>>>>>> Stashed changes
             });
 
             document.getElementById('btnEnviarRelatorioSlack').addEventListener('click', enviarRelatorioSlack);
@@ -242,7 +213,6 @@
                 carregarResumo();
             });
 
-<<<<<<< Updated upstream
             if (await carregarMaquinas()) {
                 document.getElementById('btnEnviarRelatorioSlack').disabled = false;
                 await carregarResumo();
@@ -284,35 +254,9 @@
                 seletor.add(new Option('Erro ao carregar máquinas', ''));
                 return false;
             }
-=======
-            // carregarResumo() já chama carregarEvolucao() ao terminar
-            carregarMaquinasRam().then(carregarResumo).catch(function (erro) {
-                document.getElementById('statusRam').textContent = erro.message || 'Não foi possível carregar as máquinas.';
-            });
-        }
-
-        async function carregarMaquinasRam() {
-            const seletor = document.getElementById('filtroMaquinaRam');
-            const resposta = await fetch(`/maquinas/listar/${ID_EMPRESA_ATUAL}`, { cache: 'no-store' });
-            if (!resposta.ok) throw new Error('Não foi possível carregar as máquinas.');
-            const maquinas = (await resposta.json()).filter(function (maquina) { return maquina.situacao === 'ATIVA'; });
-            seletor.innerHTML = '';
-            maquinas.forEach(function (maquina) {
-                const opcao = document.createElement('option');
-                opcao.value = maquina.id;
-                opcao.textContent = maquina.nome;
-                seletor.appendChild(opcao);
-            });
-            if (!maquinas.length) throw new Error('Não há máquinas ativas para exibir.');
-            const pedida = new URLSearchParams(window.location.search).get('maquina');
-            maquinaAtual = maquinas.some(function (maquina) { return String(maquina.id) === pedida; })
-                ? pedida : String(maquinas[0].id);
-            seletor.value = maquinaAtual;
->>>>>>> Stashed changes
         }
 
         async function buscarResumo() {
-<<<<<<< Updated upstream
             const resp = await fetch(`/ram/resumo/${ID_EMPRESA_ATUAL}/${idMaquinaAtual}`, { cache: 'no-store' });
             if (!resp.ok) throw new Error(await resp.text());
             return await resp.json();
@@ -328,20 +272,6 @@
             return dados.map(function (p) {
                 return { instante: new Date(p.instante), valor: Number(p.valor) };
             });
-=======
-        const resp = await fetch(`/ram/resumo/${ID_EMPRESA_ATUAL}?idMaquina=${encodeURIComponent(maquinaAtual)}`, { cache: "no-store" });
-        if (!resp.ok) throw new Error(await resp.text());
-        return await resp.json();
-        }
-
-        async function buscarEvolucao(periodo) {
-        const resp = await fetch(`/ram/evolucao/${ID_EMPRESA_ATUAL}/${periodo}?idMaquina=${encodeURIComponent(maquinaAtual)}`, { cache: "no-store" });
-        if (!resp.ok) throw new Error(await resp.text());
-        const dados = await resp.json();
-        return dados.map(function (p) {
-        return { instante: new Date(p.instante), valor: Number(p.valor) };
-        });
->>>>>>> Stashed changes
         }
 
         async function carregarResumo() {
