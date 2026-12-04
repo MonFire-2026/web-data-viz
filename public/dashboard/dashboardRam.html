@@ -65,12 +65,12 @@
                         <option value="30d">Últimos 30 dias</option>
                     </select>
                 </label>
-                <button class="botao-topo" type="button" id="btnBaixarRelatorios">
+                <button class="botao-topo" type="button" id="btnEnviarRelatorioSlack" disabled>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M22 2 11 13M22 2 15 22 11 13 2 9 22 2" />
                     </svg>
-                    Gerar relatório
+                    Enviar relatório ao Slack
                 </button>
                 <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
             </span>
@@ -185,7 +185,7 @@
 
         let graficoEvolucao;
         let periodoAtual = '24h';
-        let maquinaAtual = null;
+        let idMaquinaAtual = null;
 
         Chart.defaults.font.family = "'Segoe UI', Tahoma, sans-serif";
         Chart.defaults.color = '#5a6b85';
@@ -197,9 +197,9 @@
 
         window.addEventListener('load', iniciar);
 
-        function iniciar() {
+        async function iniciar() {
             document.getElementById('filtroMaquinaRam').addEventListener('change', function (evento) {
-                maquinaAtual = evento.target.value;
+                idMaquinaAtual = Number(evento.target.value);
                 carregarResumo();
             });
             document.getElementById('filtroPeriodoRam').addEventListener('change', function (evento) {
@@ -208,10 +208,6 @@
             });
 
             document.getElementById('btnEnviarRelatorioSlack').addEventListener('click', enviarRelatorioSlack);
-            document.getElementById('selMaquinaRam').addEventListener('change', function () {
-                idMaquinaAtual = Number(this.value);
-                carregarResumo();
-            });
 
             if (await carregarMaquinas()) {
                 document.getElementById('btnEnviarRelatorioSlack').disabled = false;
@@ -220,7 +216,7 @@
         }
 
         async function carregarMaquinas() {
-            var seletor = document.getElementById('selMaquinaRam');
+            var seletor = document.getElementById('filtroMaquinaRam');
             var status = document.getElementById('statusRam');
 
             try {
@@ -377,7 +373,7 @@
             if (!idMaquinaAtual) return;
 
             try {
-                var pontos = await buscarEvolucao(periodoAtual, usoAtualCache);
+                var pontos = await buscarEvolucao(periodoAtual);
                 plotarEvolucao(pontos);
             } catch (erro) {
                 status.textContent = erro.message || 'Não foi possível carregar a evolução do consumo.';
