@@ -3,7 +3,6 @@ const NAVY = '#1d293d';
 const VERMELHO = '#dc2626';
 const AMBAR = '#e0a100';
 const VERDE = '#34836f';
-const AZUL = '#3568a8';
 
 // Exibe uma mensagem quando não existem dados.
 
@@ -98,54 +97,6 @@ const graficoHistoricoCpu = new Chart(
         plugins: {
             legend: {
                 position: 'bottom'
-            }
-        }
-    },
-
-    plugins: [semDados]
-
-});
-
-// Utilização por núcleo lógico
-
-const graficoNucleos = new Chart(
-    document.getElementById('graficoNucleos'), {
-
-    type: 'bar',
-
-    data: {
-        labels: [],
-
-        datasets: [
-            {
-                label: 'Utilização',
-                data: [],
-                backgroundColor: [],
-                borderRadius: 4,
-                barThickness: 16
-            }
-        ]
-    },
-
-    options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-
-        scales: {
-            x: {
-                min: 0,
-                max: 100,
-
-                ticks: {
-                    callback: valor => valor + '%'
-                }
-            }
-        },
-
-        plugins: {
-            legend: {
-                display: false
             }
         }
     },

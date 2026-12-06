@@ -122,72 +122,28 @@
 
         </section>
 
-        <!-- Gráfico principal -->
-        <section class="graficos">
+        
+<!-- Gráficos de utilização da CPU -->
+<section class="paineis-cpu">
 
-            <div class="painel">
-                <h2>Histórico de utilização da CPU</h2>
+    <div class="painel">
+        <h2>Histórico de utilização da CPU</h2>
 
-                <div class="area-grafico historico-cpu">
-                    <canvas id="graficoHistoricoCpu"></canvas>
-                </div>
-            </div>
+        <div class="area-grafico historico-cpu">
+            <canvas id="graficoHistoricoCpu"></canvas>
+        </div>
+    </div>
 
-        </section>
+    <div class="painel">
+        <h2>Estados de utilização</h2>
 
-        <!-- Painéis complementares -->
-        <section class="paineis-cpu">
+        <div class="grafico-secundario">
+            <canvas id="graficoEstados"></canvas>
+        </div>
+    </div>
 
-            <div class="painel">
-                <h2>Utilização por núcleo lógico</h2>
+</section>
 
-                <div class="grafico-secundario">
-                    <canvas id="graficoNucleos"></canvas>
-                </div>
-            </div>
-
-            <div class="painel">
-                <h2>Estados de utilização</h2>
-
-                <div class="grafico-secundario">
-                    <canvas id="graficoEstados"></canvas>
-                </div>
-            </div>
-
-            <div class="painel">
-                <h2>Processador</h2>
-
-                <div class="info-processador">
-
-                    <div class="info-item">
-                        <span>Modelo</span>
-                        <strong id="modeloCpu">—</strong>
-                    </div>
-
-                    <div class="info-item">
-                        <span>Núcleos físicos</span>
-                        <strong id="nucleosFisicos">—</strong>
-                    </div>
-
-                    <div class="info-item">
-                        <span>Núcleos lógicos</span>
-                        <strong id="nucleosLogicos">—</strong>
-                    </div>
-
-                    <div class="info-item">
-                        <span>Frequência atual</span>
-                        <strong id="frequenciaAtual">—</strong>
-                    </div>
-
-                    <div class="info-item">
-                        <span>Frequência máxima</span>
-                        <strong id="frequenciaMaxima">—</strong>
-                    </div>
-
-                </div>
-            </div>
-
-        </section>
 
     </main>
 
