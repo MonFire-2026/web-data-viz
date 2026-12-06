@@ -16,7 +16,9 @@ const CONFIG_DASH = {
         tbodyProcessos: "tabelaProcessos",
         faixaAlerta: "faixaAlerta",
         textoAlerta: "textoAlerta",
-        mensagemMaquinas: "mensagemMaquinas"
+        mensagemMaquinas: "mensagemMaquinas",
+        btnRelatorioSlack: "btnRelatorioSlack",
+        statusRelatorio: "statusRelatorio"
     }
 };
 
@@ -27,16 +29,28 @@ let periodoProcessosDias = CONFIG_DASH.PERIODO_PADRAO_DIAS;
 
 window.addEventListener("DOMContentLoaded", async () => {
     definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO);
+
     document.getElementById("seletorMaquinas").addEventListener("change", async (evento) => {
-        idMaquinaMonitorada = Number(evento.target.value);
+        idMaquinaMonitorada = Number(evento.target.value) || null;
+        definirTexto(CONFIG_DASH.IDS.statusRelatorio, "");
+        atualizarEstadoBotaoRelatorio();
         atualizarMensagemMaquinaSelecionada();
         await atualizarDashboardProcessos();
     });
+
     document.getElementById("filtroPeriodoProcessos").addEventListener("change", async (evento) => {
         periodoProcessosDias = Number(evento.target.value);
+        definirTexto(CONFIG_DASH.IDS.statusRelatorio, "");
         await atualizarDashboardProcessos();
     });
+
+    const btnRelatorio = document.getElementById(CONFIG_DASH.IDS.btnRelatorioSlack);
+    if (btnRelatorio) {
+        btnRelatorio.addEventListener("click", enviarRelatorioSlack);
+    }
+
     await identificarMaquinaCliente();
+    atualizarEstadoBotaoRelatorio();
     await atualizarDashboardProcessos();
 
     timerAtualizacao = setInterval(
@@ -45,12 +59,57 @@ window.addEventListener("DOMContentLoaded", async () => {
     );
 });
 
+function atualizarEstadoBotaoRelatorio() {
+    const botao = document.getElementById(CONFIG_DASH.IDS.btnRelatorioSlack);
+    if (botao) {
+        botao.disabled = !idMaquinaMonitorada;
+    }
+}
+
+async function enviarRelatorioSlack() {
+    const botao = document.getElementById(CONFIG_DASH.IDS.btnRelatorioSlack);
+    const status = document.getElementById(CONFIG_DASH.IDS.statusRelatorio);
+
+    if (!idMaquinaMonitorada) {
+        if (status) status.textContent = "Selecione uma máquina para gerar o relatório.";
+        return;
+    }
+
+    const idEmpresa = sessionStorage.getItem("ID_EMPRESA") || "";
+
+    if (botao) botao.disabled = true;
+    if (status) status.textContent = "Gerando e enviando relatório…";
+
+    try {
+        const url = `/medidas/processos/${encodeURIComponent(idMaquinaMonitorada)}/relatorio`
+            + `?idEmpresa=${encodeURIComponent(idEmpresa)}&periodo=${encodeURIComponent(periodoProcessosDias)}`;
+        const resposta = await fetch(url, { method: "POST" });
+        const resultado = await resposta.json().catch(() => ({}));
+
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem || "Não foi possível enviar o relatório.");
+        }
+
+        if (status) {
+            status.textContent = resultado.mensagem || "Relatório enviado ao Slack.";
+        }
+    } catch (erro) {
+        if (status) {
+            status.textContent = erro.message || "Falha ao enviar o relatório ao Slack.";
+        }
+    } finally {
+        if (botao) {
+            botao.disabled = idMaquinaMonitorada == null;
+        }
+    }
+}
+
 async function identificarMaquinaCliente() {
     const params = new URLSearchParams(window.location.search);
     const idUrl = params.get("idMaquina");
     const idEmpresa = sessionStorage.getItem("ID_EMPRESA");
     if (!idEmpresa) {
-        idMaquinaMonitorada = sessionStorage.getItem("ID_MAQUINA") || 2;
+        idMaquinaMonitorada = Number(sessionStorage.getItem("ID_MAQUINA")) || 2;
         return;
     }
 
@@ -103,7 +162,7 @@ async function identificarMaquinaCliente() {
         atualizarMensagemMaquinaSelecionada();
     } catch (erro) {
         console.error("Erro ao identificar VM02:", erro);
-        idMaquinaMonitorada = sessionStorage.getItem("ID_MAQUINA") || 2;
+        idMaquinaMonitorada = Number(sessionStorage.getItem("ID_MAQUINA")) || 2;
     }
 }
 
@@ -118,6 +177,7 @@ function atualizarMensagemMaquinaSelecionada() {
 async function atualizarDashboardProcessos() {
     if (!idMaquinaMonitorada) {
         await identificarMaquinaCliente();
+        atualizarEstadoBotaoRelatorio();
     }
 
     const idMaquina = idMaquinaMonitorada;

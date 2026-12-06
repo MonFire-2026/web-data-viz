@@ -115,7 +115,7 @@ function buscarCapturasParaResumo(idEmpresa, dias, limiteLinhas, idMaquina, codi
     return database.executar(instrucaoSql, parametros);
 }
 
-function buscarCorrelacaoProcessos(idMaquina, limite = 10, dias = 30){
+function buscarCorrelacaoProcessos(idMaquina, limite = 10, dias = 30) {
     var instrucaoSql = `
         SELECT
             c.id AS idCaptura,
@@ -139,7 +139,7 @@ function buscarCorrelacaoProcessos(idMaquina, limite = 10, dias = 30){
     return database.executar(instrucaoSql);
 }
 
-function buscarAplicativosAtuais(idMaquina){
+function buscarAplicativosAtuais(idMaquina) {
     var instrucaoSql = `
         SELECT
             c.id AS idCaptura,
@@ -191,11 +191,33 @@ function buscarAplicativosAtuais(idMaquina){
     return database.executar(instrucaoSql);
 }
 
+function buscarContextoRelatorioProcessos(idMaquina, idEmpresa) {
+    var filtroEmpresa = idEmpresa ? "AND m.fk_empresa = ?" : "";
+    var parametros = idEmpresa ? [idMaquina, idEmpresa] : [idMaquina];
+
+    var instrucaoSql = `
+        SELECT
+            m.id AS idMaquina,
+            m.nome AS nomeMaquina,
+            m.hostname,
+            m.ip,
+            COALESCE(e.razao_social, 'MonFire') AS nomeEmpresa
+        FROM maquina AS m
+        LEFT JOIN empresa AS e ON e.id = m.fk_empresa
+        WHERE m.id = ?
+            ${filtroEmpresa}
+        LIMIT 1;
+    `;
+
+    return database.executar(instrucaoSql, parametros);
+}
+
 module.exports = {
     buscarUltimasMedidas,
     buscarMedidasEmTempoReal,
     buscarCapturasPorComponente,
     buscarCapturasParaResumo,
     buscarCorrelacaoProcessos,
-    buscarAplicativosAtuais
-}
+    buscarAplicativosAtuais,
+    buscarContextoRelatorioProcessos
+};
