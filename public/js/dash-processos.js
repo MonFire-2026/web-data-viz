@@ -235,10 +235,7 @@ function renderizarKpisETabela(aplicativos) {
                     <tr class="${destacarLinha ? "proc-destaque linha-alerta-top3" : ""}">
                         <td>${nomeFormatado}</td>
                         <td>${escaparHtml(app.status || "Ativo")}</td>
-                        <td>${Number(app.usoCpu || 0).toFixed(1)}%</td>
                         <td>${Number(app.memoriaMb || 0).toFixed(1)} MB</td>
-                        <td>${Number(app.redeMbps || 0).toFixed(2)} Mbps</td>
-                        <td>${Number(app.discoMbS || 0).toFixed(2)} MB/s</td>
                     </tr>
                 `;
             })
@@ -272,7 +269,7 @@ function renderizarEstadoVazio() {
     if (tbody) {
         tbody.innerHTML = `
             <tr>
-                <td class="proc-vazio" colspan="6">
+                <td class="proc-vazio" colspan="3">
                     Aguardando coleta de processos da instância...
                 </td>
             </tr>
