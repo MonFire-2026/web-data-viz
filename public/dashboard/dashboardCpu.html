@@ -39,11 +39,9 @@
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
-            <a href="https://app.slack.com/client/T0CJDNSE5UY/C0CH423CGPR"
-                    target="_blank"
-                     rel="noopener noreferrer">
-                        Alertas
-                </a>
+            <a href="https://app.slack.com/client/T0CJDNSE5UY/C0CH423CGPR" target="_blank" rel="noopener noreferrer">
+                Alertas
+            </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -88,7 +86,12 @@
                         <option value="7d">Últimos 7 dias</option>
                     </select>
                 </div>
-                <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
+                <button class="botao-topo" id="btnRelatorioCpu" type="button" disabled>
+                    Gerar relatório
+                </button>
+                <a class="botao-chamado-dashboard"
+                    href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank"
+                    rel="noopener noreferrer">Abrir chamado</a>
             </div>
         </header>
 
@@ -117,8 +120,8 @@
 
         </section>
 
-        <!-- Gráfico principal -->
-        <section class="graficos">
+        <!-- Gráficos de utilização da CPU -->
+        <section class="paineis-cpu">
 
             <div class="painel">
                 <h2>Histórico de utilização da CPU</h2>
@@ -128,57 +131,11 @@
                 </div>
             </div>
 
-        </section>
-
-        <!-- Painéis complementares -->
-        <section class="paineis-cpu">
-
-            <div class="painel">
-                <h2>Utilização por núcleo lógico</h2>
-
-                <div class="grafico-secundario">
-                    <canvas id="graficoNucleos"></canvas>
-                </div>
-            </div>
-
             <div class="painel">
                 <h2>Estados de utilização</h2>
 
                 <div class="grafico-secundario">
                     <canvas id="graficoEstados"></canvas>
-                </div>
-            </div>
-
-            <div class="painel">
-                <h2>Processador</h2>
-
-                <div class="info-processador">
-
-                    <div class="info-item">
-                        <span>Modelo</span>
-                        <strong id="modeloCpu">—</strong>
-                    </div>
-
-                    <div class="info-item">
-                        <span>Núcleos físicos</span>
-                        <strong id="nucleosFisicos">—</strong>
-                    </div>
-
-                    <div class="info-item">
-                        <span>Núcleos lógicos</span>
-                        <strong id="nucleosLogicos">—</strong>
-                    </div>
-
-                    <div class="info-item">
-                        <span>Frequência atual</span>
-                        <strong id="frequenciaAtual">—</strong>
-                    </div>
-
-                    <div class="info-item">
-                        <span>Frequência máxima</span>
-                        <strong id="frequenciaMaxima">—</strong>
-                    </div>
-
                 </div>
             </div>
 

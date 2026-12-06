@@ -43,11 +43,7 @@
 
 .paineis-cpu {
     display: grid;
-    grid-template-columns:
-        minmax(0, 1.3fr)
-        minmax(0, 1fr)
-        minmax(0, 1fr);
-
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 20px;
     max-width: 1380px;
     margin-top: 20px;
@@ -64,36 +60,7 @@
 
 .grafico-secundario {
     position: relative;
-    height: 250px;
-}
-
-.info-processador {
-    display: flex;
-    flex-direction: column;
-}
-
-.info-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--dashboard-borda);
-    font-size: 13px;
-}
-
-.info-item span {
-    color: var(--dashboard-texto-suave);
-}
-
-.info-item strong {
-    color: var(--dashboard-texto);
-    text-align: right;
-    overflow-wrap: anywhere;
-}
-
-.info-item:last-child {
-    border-bottom: none;
+    height: 300px;
 }
 
 .dashboard-cpu .botao-topo:disabled {
@@ -104,11 +71,7 @@
 @media (max-width: 1300px) {
 
     .paineis-cpu {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .paineis-cpu .painel:last-child {
-        grid-column: 1 / -1;
+        grid-template-columns: 1fr;
     }
 
     .dashboard-cpu .kpis-cpu {
