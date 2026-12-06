@@ -183,7 +183,7 @@ textarea {
     display: none;
 }
 
-.topo-com-acoes > div::after {
+.topo-com-acoes > div:first-child::after {
     display: block;
     width: 54px;
     height: 4px;

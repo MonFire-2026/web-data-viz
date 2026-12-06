@@ -8,7 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let graficoTransferencia = null;
     let graficoComparativo = null;
-
     // Busca as máquinas cadastradas na empresa
     async function carregarMaquinas() {
         try {
@@ -561,6 +560,30 @@ function formatarVelocidade(valor) {
         }
 
         atualizarDashboard();
+    });
+
+    document.getElementById("botaoRelatorioRede").addEventListener("click", async function () {
+        const botao = this;
+        if (!idMaquina) {
+            window.alert("Selecione uma máquina com capturas de rede.");
+            return;
+        }
+
+        botao.disabled = true;
+        const periodo = document.getElementById("filtroPeriodo").value;
+        try {
+            const resposta = await fetch(
+                `/rede/relatorios/${idMaquina}?idEmpresa=${encodeURIComponent(idEmpresa)}&periodo=${encodeURIComponent(periodo)}`,
+                { method: "POST" }
+            );
+            const resultado = await resposta.json().catch(function () { return {}; });
+            if (!resposta.ok) throw new Error(resultado.mensagem || "Não foi possível enviar o relatório.");
+            window.alert(resultado.mensagem);
+        } catch (erro) {
+            window.alert(erro.message || "Não foi possível enviar o relatório ao Slack.");
+        } finally {
+            botao.disabled = false;
+        }
     });
 
     carregarDashboard();

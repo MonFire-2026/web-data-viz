@@ -481,7 +481,8 @@ async function excluirCargo() {
 
         if (!resposta.ok) {
             mostrarMensagemOperacao(
-                dados.mensagem || "Não foi possível excluir o cargo."
+                dados.mensagem || "Não foi possível excluir o cargo.",
+                "erro"
             );
             dialogoExclusao.close();
             return;
@@ -504,7 +505,9 @@ async function excluirCargo() {
     }
 }
 
-function mostrarMensagemOperacao(texto) {
+function mostrarMensagemOperacao(texto, tipo) {
 
     mensagemOperacao.textContent = texto;
+    mensagemOperacao.classList.toggle("erro", tipo == "erro");
+    mensagemOperacao.setAttribute("role", tipo == "erro" ? "alert" : "status");
 }

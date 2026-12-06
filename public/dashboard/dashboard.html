@@ -9,6 +9,7 @@
     <link rel="shortcut icon" href="../assets/icon/LogoMonfire.png" type="image/x-icon">    
 
     <link rel="stylesheet" href="./../css/dashboard.css">
+    <link rel="stylesheet" href="../css/dashboard-controles.css">
 
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
@@ -31,6 +32,7 @@
             <span class="nav-label">Painel</span>
             <a href="./dashboard.html" class="ativo" aria-current="page">Visão Geral</a>
             <a href="./visaoEspecifica.html">Visão Específica</a>
+            <a href="./dashboardPicos.html">Picos de Estresse</a>
             <a href="./dashboardCpu.html">CPU</a>
             <a href="./dashboardFelipe.html">Disco</a>
             <a href="./dashboard-rede.html">Rede</a>
@@ -39,7 +41,11 @@
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
-            <a href="./alertas.html">Alertas</a>
+            <a href="https://app.slack.com/client/T0CJDNSE5UY/C0CH423CGPR"
+                    target="_blank"
+                     rel="noopener noreferrer">
+                        Alertas
+                </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -54,9 +60,30 @@
                 <h1>Visão Geral</h1>
                 <p>Resumo do consumo de hardware dos servidores da unidade.</p>
             </div>
-            <button class="botao-topo" type="button" onclick="abrirChamado()">
-                <span>Abrir chamado</span>
-            </button>
+            <div class="controles-dashboard">
+                <label class="campo-controle-dashboard" for="filtroMaquinaDashboard">Máquinas
+                    <select id="filtroMaquinaDashboard">
+                        <option value="todas">Todas as máquinas</option>
+                    </select>
+                </label>
+                <label class="campo-controle-dashboard" for="filtroComponenteDashboard">Métrica
+                    <select id="filtroComponenteDashboard">
+                        <option value="CPU_USO">CPU</option>
+                        <option value="RAM_USO">RAM</option>
+                        <option value="DISCO_USO">Disco</option>
+                        <option value="REDE_RECEBIDA">Rede recebida</option>
+                        <option value="REDE_ENVIADA">Rede enviada</option>
+                    </select>
+                </label>
+                <label class="campo-controle-dashboard" for="filtroPeriodoDashboard">Período
+                    <select id="filtroPeriodoDashboard">
+                        <option value="1">Últimas 24 horas</option>
+                        <option value="7">Últimos 7 dias</option>
+                        <option value="30" selected>Últimos 30 dias</option>
+                    </select>
+                </label>
+                <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
+            </div>
         </header>
         <div id="alerta"></div>
 
@@ -78,12 +105,6 @@
         <section class="graficos">
             <div class="painel">
                 <h2>Consumo por componente</h2>
-                <div class="filtros" id="filtrosComponente" aria-label="Componente monitorado">
-                    <button class="chip" type="button" data-componente="CPU_USO">CPU</button>
-                    <button class="chip" type="button" data-componente="RAM_USO">RAM</button>
-                    <button class="chip" type="button" data-componente="DISCO_USO">Disco</button>
-                    <button class="chip" type="button" data-componente="REDE">Rede</button>
-                </div>
                 <div class="filtros-rede" id="filtrosRede" hidden aria-label="Direção do tráfego de rede">
                     <span>Tráfego:</span>
                     <button class="chip chip-secundario" type="button" data-rede="REDE_RECEBIDA">Recebido</button>
@@ -126,6 +147,7 @@
     let codigoComponenteAtual = 'CPU_USO';
     let versaoConsulta = 0;
     let graficoComponentes;
+    let maquinasDashboard = [];
 
     window.onload = carregarDashboard;
 
@@ -142,7 +164,7 @@
         await carregarMaquinasDaEmpresa();
 
         if (Number.isInteger(ID_EMPRESA_ATUAL) && ID_EMPRESA_ATUAL > 0) {
-            selecionarComponente('CPU_USO');
+            selecionarComponente(document.getElementById('filtroComponenteDashboard').value);
         }
     }
 
@@ -159,6 +181,14 @@
             if (!resposta.ok) throw new Error(await resposta.text());
 
             var maquinas = await resposta.json();
+            maquinasDashboard = maquinas.filter(function (maquina) { return maquina.situacao === 'ATIVA'; });
+            var seletorMaquina = document.getElementById('filtroMaquinaDashboard');
+            maquinasDashboard.forEach(function (maquina) {
+                var opcao = document.createElement('option');
+                opcao.value = maquina.id;
+                opcao.textContent = maquina.nome;
+                seletorMaquina.appendChild(opcao);
+            });
             document.getElementById("kpiServidores").textContent = maquinas.length;
             document.getElementById("kpiSemCaptura").textContent = maquinas.filter(function (maquina) {
                 return Number(maquina.semCapturaRecente) == 1;
@@ -169,12 +199,12 @@
     }
 
     function configurarFiltrosComponente() {
-        document.querySelectorAll('[data-componente]').forEach(function (botao) {
-            botao.addEventListener('click', function () {
-                var componente = botao.dataset.componente;
-                selecionarComponente(componente == 'REDE' ? 'REDE_RECEBIDA' : componente);
-            });
+        document.getElementById('filtroComponenteDashboard').addEventListener('change', function (evento) {
+            selecionarComponente(evento.target.value);
         });
+
+        document.getElementById('filtroMaquinaDashboard').addEventListener('change', recarregarComponenteSelecionado);
+        document.getElementById('filtroPeriodoDashboard').addEventListener('change', recarregarComponenteSelecionado);
 
         document.querySelectorAll('[data-rede]').forEach(function (botao) {
             botao.addEventListener('click', function () {
@@ -185,20 +215,13 @@
 
     function selecionarComponente(codigoComponente) {
         codigoComponenteAtual = codigoComponente;
+        document.getElementById('filtroComponenteDashboard').value = codigoComponente;
         if (proximaAtualizacao != undefined) {
             clearTimeout(proximaAtualizacao);
         }
 
         var ehRede = codigoComponente.startsWith('REDE_');
         document.getElementById('filtrosRede').hidden = !ehRede;
-
-        document.querySelectorAll('[data-componente]').forEach(function (botao) {
-            var ativo = ehRede
-                ? botao.dataset.componente == 'REDE'
-                : botao.dataset.componente == codigoComponente;
-            botao.classList.toggle('ativo', ativo);
-            botao.setAttribute('aria-pressed', String(ativo));
-        });
 
         document.querySelectorAll('[data-rede]').forEach(function (botao) {
             var ativo = botao.dataset.rede == codigoComponente;
@@ -207,6 +230,10 @@
         });
 
         carregarComponente(codigoComponente, ++versaoConsulta);
+    }
+
+    function recarregarComponenteSelecionado() {
+        selecionarComponente(codigoComponenteAtual);
     }
 
     async function carregarComponente(codigoComponente, versao) {
@@ -221,6 +248,14 @@
             if (!respostaHttp.ok) throw new Error(await respostaHttp.text());
 
             var capturas = await respostaHttp.json();
+            var idMaquinaSelecionada = document.getElementById('filtroMaquinaDashboard').value;
+            var dias = Number(document.getElementById('filtroPeriodoDashboard').value);
+            var inicioPeriodo = Date.now() - dias * 24 * 60 * 60 * 1000;
+            capturas = capturas.filter(function (captura) {
+                var dentroDaMaquina = idMaquinaSelecionada === 'todas'
+                    || Number(captura.idMaquina) === Number(idMaquinaSelecionada);
+                return dentroDaMaquina && new Date(captura.momento).getTime() >= inicioPeriodo;
+            });
             if (versao != versaoConsulta || codigoComponente != codigoComponenteAtual) return;
 
             aviso.textContent = capturas.length == 0

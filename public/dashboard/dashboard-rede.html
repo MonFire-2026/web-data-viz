@@ -14,6 +14,7 @@
 
     <link rel="stylesheet" href="../css/dashboard.css">
     <link rel="stylesheet" href="../css/dash-helena.css">
+    <link rel="stylesheet" href="../css/dashboard-controles.css">
 
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
@@ -26,7 +27,7 @@
         crossorigin="anonymous"></script>
 </head>
 
-<body>
+<body class="pagina-dashboard-rede">
 
     <!-- NAVBAR LATERAL -->
     <aside class="sidebar" aria-label="Navegação principal">
@@ -47,6 +48,7 @@
             <span class="nav-label">Painel</span>
             <a href="./dashboard.html">Visão Geral</a>
             <a href="./visaoEspecifica.html">Visão Específica</a>
+            <a href="./dashboardPicos.html">Picos de Estresse</a>
             <a href="./dashboardCpu.html">CPU</a>
             <a href="./dashboardFelipe.html">Disco</a>
             <a href="./dashboard-rede.html" class="ativo" aria-current="page">Rede</a>
@@ -55,7 +57,11 @@
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
-            <a href="./alertas.html">Alertas</a>
+            <a href="https://app.slack.com/client/T0CJDNSE5UY/C0CH423CGPR"
+                    target="_blank"
+                     rel="noopener noreferrer">
+                        Alertas
+                </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -79,7 +85,7 @@
 
 
     <!-- CONTEÚDO PRINCIPAL -->
-    <main class="conteudo">
+    <main class="conteudo conteudo-rede">
 
         <!-- CABEÇALHO -->
         <header class="topo topo-com-acoes">
@@ -96,48 +102,42 @@
                 </p>
             </div>
 
-            <div class="acoes-rede">
-
-                <select id="filtroMaquina"
-                    class="filtro-select"
-                    aria-label="Selecionar máquina">
+            <div class="acoes-rede controles-dashboard">
+                <label class="campo-controle-dashboard" for="filtroMaquina">Máquinas
+                    <select id="filtroMaquina" class="filtro-select" aria-label="Selecionar máquina">
 
                     <option value="">
                         Todas as máquinas
                     </option>
 
-                </select>
-
-                <select id="filtroPeriodo"
-                    class="filtro-select"
-                    aria-label="Selecionar período">
+                    </select>
+                </label>
+                <label class="campo-controle-dashboard" for="filtroPeriodo">Período
+                    <select id="filtroPeriodo" class="filtro-select" aria-label="Selecionar período">
 
                     <option value="24">Últimas 24 horas</option>
                     <option value="12">Últimas 12 horas</option>
                     <option value="7">Últimos 7 dias</option>
                     <option value="30">Últimos 30 dias</option>
 
-                </select>
-
+                    </select>
+                </label>
+            </div>
+            <div class="controles-dashboard">
+                <button class="botao-topo botao-relatorio-rede" id="botaoRelatorioRede" type="button">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Enviar relatório PDF ao Slack</span>
+                </button>
+                <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
             </div>
 
-            <button class="botao-topo" type="button" onclick="abrirChamado()">
-        <i class="fa-solid fa-ticket"></i>
-        <span>Abrir chamado</span>
-    </button>
-
         </header>
-
 
         <!-- INDICADORES DE REDE -->
         <section class="kpis kpis-rede">
 
             <!-- DOWNLOAD -->
             <article class="kpi kpi-rede">
-
-                <div class="kpi-icone verde">
-                    <i class="fa-solid fa-gauge-high"></i>
-                </div>
 
                 <div class="kpi-rotulo">
                     Velocidade Média (Download)
@@ -152,10 +152,6 @@
 
             <!-- UPLOAD -->
             <article class="kpi kpi-rede">
-
-                <div class="kpi-icone laranja">
-                    <i class="fa-solid fa-gauge-high"></i>
-                </div>
 
                 <div class="kpi-rotulo">
                     Velocidade Média (Upload)
@@ -231,11 +227,24 @@
 
             </article>
 
+            <!-- COMPARATIVO DE TRÁFEGO -->
+            <article class="painel painel-comparativo">
+
+                <h2>
+                    <i class="fa-solid fa-chart-pie"></i>
+                    Comparativo de Tráfego
+                </h2>
+
+                <div class="area-grafico grafico-comparativo">
+                    <canvas id="graficoComparativo"></canvas>
+                </div>
+
+            </article>
+
         </section>
-        <!-- AQUI A SEÇÃO DE VELOCIDADE É FECHADA -->
 
 
-        <!-- PICOS E COMPARATIVO ABAIXO DA VELOCIDADE -->
+        <!-- PICOS E COMPORTAMENTO ABAIXO DOS GRÁFICOS -->
         <section class="rede-graficos-secundarios">
 
             <!-- PICOS E COMPORTAMENTO -->
@@ -280,22 +289,6 @@
                 </div>
 
             </article>
-
-
-            <!-- COMPARATIVO DE TRÁFEGO -->
-            <article class="painel painel-comparativo">
-
-                <h2>
-                    <i class="fa-solid fa-chart-pie"></i>
-                    Comparativo de Tráfego
-                </h2>
-
-                <div class="area-grafico grafico-comparativo">
-                    <canvas id="graficoComparativo"></canvas>
-                </div>
-
-            </article>
-
         </section>
 
 
@@ -314,16 +307,6 @@
     </script>
 
     <script src="../js/dash-rede.js"></script>
-
-    <script>
-    function abrirChamado() {
-        window.open(
-            "https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2",
-            "_blank",
-            "noopener,noreferrer"
-        );
-    }
-</script>
 
 </body>
 </html>

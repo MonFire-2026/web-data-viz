@@ -9,6 +9,7 @@
     <link rel="shortcut icon" href="../assets/icon/LogoMonfire.png" type="image/x-icon">
     <link rel="stylesheet" href="./../css/dashboard.css">
     <link rel="stylesheet" href="./../css/dashboardFelipe.css">
+    <link rel="stylesheet" href="../css/dashboard-controles.css">
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -26,6 +27,7 @@
             <span class="nav-label">Painel</span>
             <a href="./dashboard.html">Visão Geral</a>
             <a href="./visaoEspecifica.html">Visão Específica</a>
+            <a href="./dashboardPicos.html">Picos de Estresse</a>
             <a href="./dashboardCpu.html">CPU</a>
             <a href="./dashboardFelipe.html" class="ativo" aria-current="page">Disco</a>
             <a href="./dashboard-rede.html">Rede</a>
@@ -34,7 +36,11 @@
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
-            <a href="./alertas.html">Alertas</a>
+            <a href="https://app.slack.com/client/T0CJDNSE5UY/C0CH423CGPR"
+                    target="_blank"
+                     rel="noopener noreferrer">
+                        Alertas
+                </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -50,27 +56,28 @@
                 <p>Acompanhe a saúde e a capacidade dos servidores.</p>
             </div>
 
-            <div class="disco-filtros">
+            <div class="disco-filtros controles-dashboard">
                 <label class="filtro-campo" for="selServidor">
-                    <span>Servidor</span>
+                    <span>Máquinas</span>
                     <select id="selServidor" class="campo-edicao" disabled>
                         <option>Carregando...</option>
                     </select>
                 </label>
 
-                <div class="filtro-campo">
-                    <span id="rotuloPeriodo">Período</span>
-                    <div class="filtro-periodos" role="group" aria-labelledby="rotuloPeriodo">
-                        <button class="chip" type="button" data-periodo="24h">24h</button>
-                        <button class="chip" type="button" data-periodo="7d">7d</button>
-                        <button class="chip" type="button" data-periodo="30d">30d</button>
-                    </div>
-                </div>
+                <label class="filtro-campo" for="filtroPeriodoDisco">
+                    <span>Período</span>
+                    <select id="filtroPeriodoDisco" class="campo-edicao">
+                        <option value="24h">Últimas 24 horas</option>
+                        <option value="7d">Últimos 7 dias</option>
+                        <option value="30d">Últimos 30 dias</option>
+                    </select>
+                </label>
 
                 <div class="acoes-relatorio">
                     <button class="btn-relatorio" id="btnRelatorioSlack" type="button" disabled>
                         Gerar e enviar relatório
                     </button>
+                    <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
                     <span id="statusRelatorio" role="status" aria-live="polite"></span>
                 </div>
             </div>

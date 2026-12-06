@@ -69,7 +69,17 @@ function buscarCapturasPorComponente(idEmpresa, codigoComponente, limiteLinhas) 
     return database.executar(instrucaoSql, [idEmpresa, codigoComponente]);
 }
 
-function buscarCapturasParaResumo(idEmpresa, quantidadeSemanas, limiteLinhas) {
+function buscarCapturasParaResumo(idEmpresa, dias, limiteLinhas, idMaquina, codigo) {
+    var filtros = [];
+    var parametros = [idEmpresa];
+    if (idMaquina !== null && idMaquina !== undefined) {
+        filtros.push("AND m.id = ?");
+        parametros.push(idMaquina);
+    }
+    if (codigo && codigo !== "TODOS") {
+        filtros.push("AND tc.codigo = ?");
+        parametros.push(codigo);
+    }
     var instrucaoSql = `
         SELECT
             c.id AS idCaptura,
@@ -90,21 +100,22 @@ function buscarCapturasParaResumo(idEmpresa, quantidadeSemanas, limiteLinhas) {
             ON na.id = ma.fk_nivel_alerta
             AND na.estado IN ('Atenção', 'Crítico')
         WHERE m.fk_empresa = ?
-            AND c.dtHr_captura >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ${quantidadeSemanas} WEEK)
+            AND c.dtHr_captura >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ${dias} DAY)
             AND tc.codigo IN (
                 'CPU_USO', 'RAM_USO', 'DISCO_USO',
                 'REDE_RECEBIDA', 'REDE_ENVIADA'
             )
+            ${filtros.join("\n            ")}
         GROUP BY
             c.id, m.id, m.nome, tc.codigo, c.valor, c.dtHr_captura
         ORDER BY c.dtHr_captura DESC
         LIMIT ${limiteLinhas};
     `;
 
-    return database.executar(instrucaoSql, [idEmpresa]);
+    return database.executar(instrucaoSql, parametros);
 }
 
-function buscarCorrelacaoProcessos(idMaquina, limite = 10){
+function buscarCorrelacaoProcessos(idMaquina, limite = 10, dias = 30){
     var instrucaoSql = `
         SELECT
             c.id AS idCaptura,
@@ -119,6 +130,7 @@ function buscarCorrelacaoProcessos(idMaquina, limite = 10){
         INNER JOIN captura_aplicativo AS ca ON ca.fk_captura = c.id
         WHERE cm.fk_maquina = ${idMaquina}
         AND tc.codigo = 'RAM_USO'
+        AND c.dtHr_captura >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ${dias} DAY)
         GROUP BY c.id, c.dtHr_captura, c.valor
         ORDER BY c.dtHr_captura DESC, c.id DESC
         LIMIT ${limite};
@@ -133,6 +145,8 @@ function buscarAplicativosAtuais(idMaquina){
             c.id AS idCaptura,
             DATE_FORMAT(c.dtHr_captura, '%d/%m/%Y %H:%i:%s') AS dataHora,
             c.valor AS usoRamPct,
+            MAX(CASE WHEN na.estado = 'Atenção' THEN ma.limite END) AS limiteAtencao,
+            MAX(CASE WHEN na.estado = 'Crítico' THEN ma.limite END) AS limiteCritico,
             ca.nome,
             ca.qtd_instancias AS qtdInstancias,
             ca.status,
@@ -142,6 +156,11 @@ function buscarAplicativosAtuais(idMaquina){
             ca.rede_mbps AS redeMbps
         FROM captura_aplicativo AS ca
         INNER JOIN captura AS c ON c.id = ca.fk_captura
+        INNER JOIN configuracao_maquina AS cm ON cm.id = c.fk_configuracao_maquina
+        LEFT JOIN metrica_alerta AS ma ON ma.fk_configuracao_maquina = cm.id
+        LEFT JOIN nivel_alerta AS na
+            ON na.id = ma.fk_nivel_alerta
+            AND na.estado IN ('Atenção', 'Crítico')
         WHERE ca.fk_captura = (
             SELECT c2.id
             FROM captura AS c2
@@ -154,6 +173,18 @@ function buscarAplicativosAtuais(idMaquina){
             ORDER BY c2.dtHr_captura DESC, c2.id DESC
             LIMIT 1
         )
+        GROUP BY
+            c.id,
+            c.dtHr_captura,
+            c.valor,
+            ca.id,
+            ca.nome,
+            ca.qtd_instancias,
+            ca.status,
+            ca.uso_cpu,
+            ca.memoria_mb,
+            ca.disco_mb_s,
+            ca.rede_mbps
         ORDER BY ca.memoria_mb DESC;
     `;
 

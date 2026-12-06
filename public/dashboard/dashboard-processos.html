@@ -10,6 +10,7 @@
 
     <link rel="stylesheet" href="../css/dashboard.css">
     <link rel="stylesheet" href="../css/dashboard-processo.css">
+    <link rel="stylesheet" href="../css/dashboard-controles.css">
 
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
@@ -31,6 +32,7 @@
             <span class="nav-label">Painel</span>
             <a href="./dashboard.html">Visão Geral</a>
             <a href="./visaoEspecifica.html">Visão Específica</a>
+            <a href="./dashboardPicos.html">Picos de Estresse</a>
             <a href="./dashboardCpu.html">CPU</a>
             <a href="./dashboardFelipe.html">Disco</a>
             <a href="./dashboard-rede.html">Rede</a>
@@ -39,7 +41,11 @@
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
-            <a href="./alertas.html">Alertas</a>
+            <a href="https://app.slack.com/client/T0CJDNSE5UY/C0CH423CGPR"
+                    target="_blank"
+                     rel="noopener noreferrer">
+                        Alertas
+                </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -55,17 +61,25 @@
                 <p>Resumo do consumo de hardware e processos ativos na instância.</p>
             </div>
             
-            <div>
-                <button class="botao-topo" type="button" onclick="abrirChamado()">
-                    <span>Gerar Relatório</span>
+            <div class="controles-dashboard">
+                <label class="campo-controle-dashboard" for="seletorMaquinas">Máquina
+                    <select id="seletorMaquinas"><option value="">Carregando máquinas...</option></select>
+                </label>
+                <label class="campo-controle-dashboard" for="filtroPeriodoProcessos">Período
+                    <select id="filtroPeriodoProcessos">
+                        <option value="1">Últimas 24 horas</option>
+                        <option value="7">Últimos 7 dias</option>
+                        <option value="30" selected>Últimos 30 dias</option>
+                    </select>
+                </label>
+                <button class="botao-topo botao-relatorio-rede" id="botaoRelatorioRede" type="button">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Enviar relatório PDF ao Slack</span>
                 </button>
-                <button class="botao-topo" type="button" onclick="abrirChamado()">
-                    <span>Abrir chamado</span>
-                </button>
+
+                <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
             </div>
         </header>
-
-        <div class="seletor-servidor" id="seletorMaquinas" role="group" aria-label="Máquina monitorada"></div>
 
         <section class="kpis" aria-label="Indicadores de processos">
             <div class="kpi">
@@ -116,7 +130,7 @@
                             </thead>
                             <tbody id="tabelaProcessos">
                                 <tr>
-                                    <td class="proc-vazio" colspan="6">Carregando processos...</td>
+                                    <td class="proc-vazio" colspan="3">Carregando processos...</td>
                                 </tr>
                             </tbody>
                         </table>

@@ -9,4 +9,8 @@ router.get("/capturas/:idMaquina/:idEmpresa", function (req, res) {
     redeController.buscarCapturas(req, res);
 });
 
+router.post("/relatorios/:idMaquina", function (req, res) {
+    redeController.enviarRelatorioRede(req, res);
+});
+
 module.exports = router;

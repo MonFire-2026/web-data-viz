@@ -190,7 +190,12 @@ async function desativar(req, res) {
         var nivelSolicitante = HIERARQUIA_CARGOS.indexOf(dados.cargoSolicitante);
         var nivelUsuario = HIERARQUIA_CARGOS.indexOf(dados.cargoAlvo);
 
-        if (nivelSolicitante < 0 || nivelUsuario < 0 || nivelSolicitante >= nivelUsuario) {
+        var cargoAlvoPersonalizado = nivelUsuario < 0;
+        if (
+            nivelSolicitante < 0
+            || (cargoAlvoPersonalizado && nivelSolicitante > 1)
+            || (!cargoAlvoPersonalizado && nivelSolicitante >= nivelUsuario)
+        ) {
             return res.status(403).send("Seu cargo não permite desativar este usuário.");
         }
 

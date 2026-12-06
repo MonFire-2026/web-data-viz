@@ -10,6 +10,7 @@
     <link rel="shortcut icon" href="../assets/icon/LogoMonfire.png">
     <link rel="stylesheet" href="../css/dashboard.css">
     <link rel="stylesheet" href="../css/dashboardCpu.css">
+    <link rel="stylesheet" href="../css/dashboard-controles.css">
 
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
@@ -29,6 +30,7 @@
 
             <a href="./dashboard.html">Visão Geral</a>
             <a href="./visaoEspecifica.html">Visão Específica</a>
+            <a href="./dashboardPicos.html">Picos de Estresse</a>
             <a href="./dashboardCpu.html" class="ativo">CPU</a>
             <a href="./dashboardFelipe.html">Disco</a>
             <a href="./dashboard-rede.html">Rede</a>
@@ -37,7 +39,9 @@
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
-            <a href="./alertas.html">Alertas</a>
+            <a href="https://app.slack.com/client/T0CJDNSE5UY/C0CH423CGPR" target="_blank" rel="noopener noreferrer">
+                Alertas
+            </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -66,36 +70,30 @@
                 </p>
             </div>
 
-            <button class="botao-topo" id="btnRelatorioCpu" type="button" disabled>
-                Gerar relatório
-            </button>
+            <div class="controles-dashboard">
+                <div class="campo-filtro campo-controle-dashboard">
+                    <label for="servidor">Máquina</label>
+                    <select id="servidor">
+                        <option value="" selected disabled>Selecione uma máquina</option>
+                    </select>
+                </div>
+                <div class="campo-filtro campo-controle-dashboard">
+                    <label for="periodo">Período</label>
+                    <select id="periodo">
+                        <option value="30min">Últimos 30 minutos</option>
+                        <option value="1h">Última hora</option>
+                        <option value="24h" selected>Últimas 24 horas</option>
+                        <option value="7d">Últimos 7 dias</option>
+                    </select>
+                </div>
+                <button class="botao-topo" id="btnRelatorioCpu" type="button" disabled>
+                    Gerar relatório
+                </button>
+                <a class="botao-chamado-dashboard"
+                    href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank"
+                    rel="noopener noreferrer">Abrir chamado</a>
+            </div>
         </header>
-
-        <!-- Filtros -->
-        <section class="filtros-cpu">
-
-            <div class="campo-filtro">
-                <label for="servidor">Servidor</label>
-
-                <select id="servidor">
-                    <option value="" selected disabled>
-                        Selecione um servidor
-                    </option>
-                </select>
-            </div>
-
-            <div class="campo-filtro">
-                <label for="periodo">Período</label>
-
-                <select id="periodo">
-                    <option value="30min">Últimos 30 minutos</option>
-                    <option value="1h">Última hora</option>
-                    <option value="24h" selected>Últimas 24 horas</option>
-                    <option value="7d">Últimos 7 dias</option>
-                </select>
-            </div>
-
-        </section>
 
         <!-- Indicadores -->
         <section class="kpis kpis-cpu">
@@ -122,7 +120,6 @@
 
         </section>
 
-
         <!-- Gráficos de utilização da CPU -->
         <section class="paineis-cpu">
 
@@ -143,7 +140,6 @@
             </div>
 
         </section>
-
 
     </main>
 

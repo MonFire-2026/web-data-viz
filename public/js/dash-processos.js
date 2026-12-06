@@ -1,9 +1,10 @@
 const CONFIG_DASH = {
     INTERVALO_ATUALIZACAO_MS: 10000,
     LIMITE_HISTORICO_GRAFICO: 10,
+    PERIODO_PADRAO_DIAS: 30,
     LIMITE_TABELA_APLICATIVOS: 10,
-    LIMIAR_RISCO_ALTO: 60.0,
-    LIMIAR_RISCO_MODERADO: 45.0,
+    LIMIAR_RISCO_ALTO_PADRAO: 60.0,
+    LIMIAR_RISCO_MODERADO_PADRAO: 45.0,
     IDS: {
         kpiTotalProcessos: "kpiTotalProcessos",
         kpiMaiorConsumo: "kpiMaiorConsumo",
@@ -22,9 +23,19 @@ const CONFIG_DASH = {
 let graficoCorrelacao = null;
 let timerAtualizacao = null;
 let idMaquinaMonitorada = null;
+let periodoProcessosDias = CONFIG_DASH.PERIODO_PADRAO_DIAS;
 
 window.addEventListener("DOMContentLoaded", async () => {
-    definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO);
+    definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO);
+    document.getElementById("seletorMaquinas").addEventListener("change", async (evento) => {
+        idMaquinaMonitorada = Number(evento.target.value);
+        atualizarMensagemMaquinaSelecionada();
+        await atualizarDashboardProcessos();
+    });
+    document.getElementById("filtroPeriodoProcessos").addEventListener("change", async (evento) => {
+        periodoProcessosDias = Number(evento.target.value);
+        await atualizarDashboardProcessos();
+    });
     await identificarMaquinaCliente();
     await atualizarDashboardProcessos();
 
@@ -37,11 +48,6 @@ window.addEventListener("DOMContentLoaded", async () => {
 async function identificarMaquinaCliente() {
     const params = new URLSearchParams(window.location.search);
     const idUrl = params.get("idMaquina");
-    if (idUrl) {
-        idMaquinaMonitorada = idUrl;
-        return;
-    }
-
     const idEmpresa = sessionStorage.getItem("ID_EMPRESA");
     if (!idEmpresa) {
         idMaquinaMonitorada = sessionStorage.getItem("ID_MAQUINA") || 2;
@@ -52,9 +58,29 @@ async function identificarMaquinaCliente() {
         const resp = await fetch(`/maquinas/listar/${idEmpresa}`);
         if (!resp.ok) throw new Error("Falha ao buscar máquinas");
 
-        const maquinas = await resp.json();
+        const maquinas = (await resp.json()).filter((maquina) => maquina.situacao === "ATIVA");
         if (!Array.isArray(maquinas) || maquinas.length === 0) {
             idMaquinaMonitorada = 2;
+            return;
+        }
+
+        const seletor = document.getElementById("seletorMaquinas");
+        seletor.innerHTML = "";
+        maquinas.forEach((maquina) => {
+            const opcao = document.createElement("option");
+            opcao.value = maquina.id;
+            opcao.textContent = maquina.nome;
+            opcao.dataset.detalhes = maquina.hostname || maquina.ip
+                ? ` (${[maquina.hostname, maquina.ip].filter(Boolean).join(" - ")})`
+                : "";
+            seletor.appendChild(opcao);
+        });
+
+        const maquinaUrl = maquinas.find((maquina) => String(maquina.id) === idUrl);
+        if (maquinaUrl) {
+            idMaquinaMonitorada = Number(maquinaUrl.id);
+            seletor.value = String(maquinaUrl.id);
+            atualizarMensagemMaquinaSelecionada();
             return;
         }
 
@@ -72,15 +98,21 @@ async function identificarMaquinaCliente() {
             }
         }
 
-        idMaquinaMonitorada = escolhida.id;
-        definirTexto(
-            CONFIG_DASH.IDS.mensagemMaquinas,
-            `Instância monitorada: ${escolhida.nome} (${escolhida.hostname} - IP ${escolhida.ip})`
-        );
+        idMaquinaMonitorada = Number(escolhida.id);
+        seletor.value = String(escolhida.id);
+        atualizarMensagemMaquinaSelecionada();
     } catch (erro) {
         console.error("Erro ao identificar VM02:", erro);
         idMaquinaMonitorada = sessionStorage.getItem("ID_MAQUINA") || 2;
     }
+}
+
+function atualizarMensagemMaquinaSelecionada() {
+    const seletor = document.getElementById("seletorMaquinas");
+    const maquina = seletor && Array.from(seletor.options).find((opcao) => Number(opcao.value) === Number(idMaquinaMonitorada));
+    if (!maquina) return;
+    const detalhes = maquina.dataset.detalhes || "";
+    definirTexto(CONFIG_DASH.IDS.mensagemMaquinas, `Instância monitorada: ${maquina.textContent}${detalhes}`);
 }
 
 async function atualizarDashboardProcessos() {
@@ -93,7 +125,7 @@ async function atualizarDashboardProcessos() {
     try {
         const [respAtual, respCorrelacao] = await Promise.all([
             fetch(`/medidas/processos/atual/${idMaquina}`),
-            fetch(`/medidas/processos/correlacao/${idMaquina}?limite=${CONFIG_DASH.LIMITE_HISTORICO_GRAFICO}`)
+            fetch(`/medidas/processos/correlacao/${idMaquina}?limite=${CONFIG_DASH.LIMITE_HISTORICO_GRAFICO}&dias=${periodoProcessosDias}`)
         ]);
 
         if (respAtual.status === 200) {
@@ -127,12 +159,32 @@ function aplicarEstiloCardRisco(cardRisco, elRiscoNivel, dataNivel) {
         cardRisco.style.borderColor = "#991b1b";
         if (elRiscoNivel) elRiscoNivel.style.color = "#ffffff";
         if (rotulo) rotulo.style.color = "#fee2e2";
+    } else if (dataNivel === "moderado") {
+        cardRisco.style.backgroundColor = "#b45309";
+        cardRisco.style.borderColor = "#92400e";
+        if (elRiscoNivel) elRiscoNivel.style.color = "#ffffff";
+        if (rotulo) rotulo.style.color = "#fef3c7";
     } else {
         cardRisco.style.backgroundColor = "";
         cardRisco.style.borderColor = "";
         if (elRiscoNivel) elRiscoNivel.style.color = "";
         if (rotulo) rotulo.style.color = "";
     }
+}
+
+function obterLimiaresMaquina(registro) {
+    const brutoCritico = registro.limiteCritico ?? registro.limite_critico;
+    const brutoAtencao = registro.limiteAtencao ?? registro.limite_atencao;
+
+    const limiarCritico = brutoCritico !== null && brutoCritico !== undefined && !Number.isNaN(Number(brutoCritico))
+        ? Number(brutoCritico)
+        : CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO;
+
+    const limiarAtencao = brutoAtencao !== null && brutoAtencao !== undefined && !Number.isNaN(Number(brutoAtencao))
+        ? Number(brutoAtencao)
+        : CONFIG_DASH.LIMIAR_RISCO_MODERADO_PADRAO;
+
+    return { limiarAtencao, limiarCritico };
 }
 
 function renderizarKpisETabela(aplicativos) {
@@ -146,6 +198,9 @@ function renderizarKpisETabela(aplicativos) {
     );
     const maiorConsumidor = listaOrdenada[0];
     const usoRamTotalPct = Number(maiorConsumidor.usoRamPct || 0);
+    const { limiarAtencao, limiarCritico } = obterLimiaresMaquina(maiorConsumidor);
+
+    definirTexto(CONFIG_DASH.IDS.limiteRisco, limiarCritico);
 
     const ramTotalProcessosMb = listaOrdenada.reduce(
         (acumulador, item) => acumulador + Number(item.memoriaMb || 0),
@@ -168,10 +223,10 @@ function renderizarKpisETabela(aplicativos) {
     let nivelRisco = "Baixo";
     let dataNivel = "baixo";
 
-    if (usoRamTotalPct >= CONFIG_DASH.LIMIAR_RISCO_ALTO || pctTop3SobreUso >= CONFIG_DASH.LIMIAR_RISCO_ALTO) {
+    if (usoRamTotalPct >= limiarCritico || pctTop3SobreUso >= limiarCritico) {
         nivelRisco = "Alto";
         dataNivel = "alto";
-    } else if (usoRamTotalPct >= CONFIG_DASH.LIMIAR_RISCO_MODERADO) {
+    } else if (usoRamTotalPct >= limiarAtencao || pctTop3SobreUso >= limiarAtencao) {
         nivelRisco = "Moderado";
         dataNivel = "moderado";
     }
@@ -182,18 +237,20 @@ function renderizarKpisETabela(aplicativos) {
     if (maiorConsumidor.dataHora) {
         definirTexto(
             CONFIG_DASH.IDS.avisoProcessos,
-            `Última captura registrada em ${maiorConsumidor.dataHora} (Uso total de RAM: ${usoRamTotalPct.toFixed(1)}%).`
+            `Última captura registrada em ${maiorConsumidor.dataHora} ` +
+            `(Uso total de RAM: ${usoRamTotalPct.toFixed(1)}% | Atenção: ${limiarAtencao}% | Crítico: ${limiarCritico}%).`
         );
     }
 
-    const alertaAtivo = nivelRisco === "Alto";
+    const alertaCriticoAtivo = nivelRisco === "Alto";
+    const alertaModeradoAtivo = nivelRisco === "Moderado";
     const tbody = document.getElementById(CONFIG_DASH.IDS.tbodyProcessos);
     const top10Aplicativos = listaOrdenada.slice(0, CONFIG_DASH.LIMITE_TABELA_APLICATIVOS);
 
     if (tbody) {
         tbody.innerHTML = top10Aplicativos
             .map((app, index) => {
-                const destacarLinha = alertaAtivo && index < 3;
+                const destacarLinha = (alertaCriticoAtivo || alertaModeradoAtivo) && index < 3;
                 const qtd = Number(app.qtdInstancias || 1);
                 const nomeFormatado = qtd > 1
                     ? `${escaparHtml(app.nome)} (${qtd})`
@@ -203,10 +260,7 @@ function renderizarKpisETabela(aplicativos) {
                     <tr class="${destacarLinha ? "proc-destaque linha-alerta-top3" : ""}">
                         <td>${nomeFormatado}</td>
                         <td>${escaparHtml(app.status || "Ativo")}</td>
-                        <td>${Number(app.usoCpu || 0).toFixed(1)}%</td>
                         <td>${Number(app.memoriaMb || 0).toFixed(1)} MB</td>
-                        <td>${Number(app.redeMbps || 0).toFixed(2)} Mbps</td>
-                        <td>${Number(app.discoMbS || 0).toFixed(2)} MB/s</td>
                     </tr>
                 `;
             })
@@ -217,13 +271,28 @@ function renderizarKpisETabela(aplicativos) {
     const textoAlerta = document.getElementById(CONFIG_DASH.IDS.textoAlerta);
 
     if (faixaAlerta) {
-        faixaAlerta.hidden = !alertaAtivo;
+        faixaAlerta.hidden = !(alertaCriticoAtivo || alertaModeradoAtivo);
+        if (alertaModeradoAtivo) {
+            faixaAlerta.style.backgroundColor = "#fef3c7";
+            faixaAlerta.style.color = "#92400e";
+            faixaAlerta.style.borderColor = "#f59e0b";
+        } else {
+            faixaAlerta.style.backgroundColor = "";
+            faixaAlerta.style.color = "";
+            faixaAlerta.style.borderColor = "";
+        }
     }
-    if (textoAlerta && alertaAtivo) {
+
+    if (textoAlerta && alertaCriticoAtivo) {
         const percentualExibido = Math.round(pctTop3SobreUso || usoRamTotalPct);
         textoAlerta.textContent =
-            `ALERTA: Os top 3 processos em execução ocupam ${percentualExibido}% do uso total de Memória RAM. ` +
+            `ALERTA CRÍTICO: O uso de RAM atingiu ${usoRamTotalPct.toFixed(1)}% ` +
+            `(limite crítico configurado: ${limiarCritico}% | top 3 representam ${percentualExibido}% do uso). ` +
             `Elevado risco de queda ou lentidão do servidor.`;
+    } else if (textoAlerta && alertaModeradoAtivo) {
+        textoAlerta.textContent =
+            `ALERTA DE ATENÇÃO: O uso de RAM atingiu ${usoRamTotalPct.toFixed(1)}% ` +
+            `(limite de atenção configurado: ${limiarAtencao}%). Monitore os processos em execução.`;
     }
 }
 
@@ -231,6 +300,7 @@ function renderizarEstadoVazio() {
     definirTexto(CONFIG_DASH.IDS.kpiTotalProcessos, "0");
     definirTexto(CONFIG_DASH.IDS.kpiMaiorConsumo, "—");
     definirTexto(CONFIG_DASH.IDS.kpiRiscoNivel, "Baixo");
+    definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO);
 
     const cardRisco = document.getElementById(CONFIG_DASH.IDS.cardRisco);
     const elRiscoNivel = document.getElementById(CONFIG_DASH.IDS.kpiRiscoNivel);
@@ -240,7 +310,7 @@ function renderizarEstadoVazio() {
     if (tbody) {
         tbody.innerHTML = `
             <tr>
-                <td class="proc-vazio" colspan="6">
+                <td class="proc-vazio" colspan="3">
                     Aguardando coleta de processos da instância...
                 </td>
             </tr>

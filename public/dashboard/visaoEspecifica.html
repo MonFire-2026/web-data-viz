@@ -8,6 +8,7 @@
     <title>MonFire | Visão Específica</title>
     <link rel="shortcut icon" href="../assets/icon/LogoMonfire.png" type="image/x-icon">
     <link rel="stylesheet" href="./../css/dashboard.css">
+    <link rel="stylesheet" href="../css/dashboard-controles.css">
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -24,6 +25,7 @@
             <span class="nav-label">Painel</span>
             <a href="./dashboard.html">Visão Geral</a>
             <a href="./visaoEspecifica.html" class="ativo" aria-current="page">Visão Específica</a>
+            <a href="./dashboardPicos.html">Picos de Estresse</a>
             <a href="./dashboardCpu.html">CPU</a>
             <a href="./dashboardFelipe.html">Disco</a>
             <a href="./dashboard-rede.html">Rede</a>
@@ -32,7 +34,11 @@
             <a href="./cargos.html">Cargos</a>
             <a href="./usuarios.html">Usuários</a>
             <a href="./maquinas.html">Máquinas</a>
-            <a href="./alertas.html">Alertas</a>
+            <a href="https://app.slack.com/client/T0CJDNSE5UY/C0CH423CGPR"
+                    target="_blank"
+                     rel="noopener noreferrer">
+                        Alertas
+                </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -42,9 +48,34 @@
     </aside>
 
     <main class="conteudo visao-executiva">
-        <header class="topo">
-            <h1>Visão Específica</h1>
-            <p>Acompanhamento gerencial dos incidentes e das máquinas que mais exigem atenção.</p>
+        <header class="topo topo-com-acoes">
+            <div>
+                <h1>Visão Específica</h1>
+                <p>Acompanhamento gerencial dos incidentes e das máquinas que mais exigem atenção.</p>
+            </div>
+            <div class="controles-dashboard">
+                <label class="campo-controle-dashboard" for="filtroMaquinaGerencial">Máquinas
+                    <select id="filtroMaquinaGerencial"><option value="todas">Todas as máquinas</option></select>
+                </label>
+                <label class="campo-controle-dashboard" for="filtroMetricaGerencial">Métrica
+                    <select id="filtroMetricaGerencial">
+                        <option value="TODOS">Todas</option>
+                        <option value="CPU_USO">CPU</option>
+                        <option value="RAM_USO">RAM</option>
+                        <option value="DISCO_USO">Disco</option>
+                        <option value="REDE_RECEBIDA">Rede recebida</option>
+                        <option value="REDE_ENVIADA">Rede enviada</option>
+                    </select>
+                </label>
+                <label class="campo-controle-dashboard" for="filtroPeriodoGerencial">Período
+                    <select id="filtroPeriodoGerencial">
+                        <option value="7">Últimos 7 dias</option>
+                        <option value="30" selected>Últimos 30 dias</option>
+                        <option value="90">Últimos 90 dias</option>
+                    </select>
+                </label>
+                <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
+            </div>
         </header>
 
         <section class="kpis" aria-label="Resumo da semana atual">
@@ -122,7 +153,28 @@
         Chart.defaults.font.family = "'Segoe UI', Tahoma, sans-serif";
         Chart.defaults.color = '#5a6b85';
 
-        window.addEventListener('load', carregarResumoGerencial);
+        window.addEventListener('load', iniciarVisaoGerencial);
+
+        async function iniciarVisaoGerencial() {
+            ['filtroMaquinaGerencial', 'filtroMetricaGerencial', 'filtroPeriodoGerencial'].forEach(function (id) {
+                document.getElementById(id).addEventListener('change', carregarResumoGerencial);
+            });
+            try {
+                const resposta = await fetch(`/maquinas/listar/${ID_EMPRESA_ATUAL}`, { cache: 'no-store' });
+                if (!resposta.ok) throw new Error('Não foi possível carregar as máquinas.');
+                const maquinas = await resposta.json();
+                const seletor = document.getElementById('filtroMaquinaGerencial');
+                maquinas.filter(function (maquina) { return maquina.situacao === 'ATIVA'; }).forEach(function (maquina) {
+                    const opcao = document.createElement('option');
+                    opcao.value = maquina.id;
+                    opcao.textContent = maquina.nome;
+                    seletor.appendChild(opcao);
+                });
+            } catch (erro) {
+                console.error('Não foi possível carregar as máquinas do filtro:', erro);
+            }
+            carregarResumoGerencial();
+        }
 
         async function carregarResumoGerencial() {
             var status = document.getElementById('statusResumo');
@@ -136,7 +188,11 @@
 
             try {
                 var resposta = await fetch(
-                    `/medidas/incidentes/resumo/${ID_EMPRESA_ATUAL}`,
+                    `/medidas/incidentes/resumo/${ID_EMPRESA_ATUAL}?${new URLSearchParams({
+                        idMaquina: document.getElementById('filtroMaquinaGerencial').value === 'todas' ? '' : document.getElementById('filtroMaquinaGerencial').value,
+                        codigo: document.getElementById('filtroMetricaGerencial').value,
+                        dias: document.getElementById('filtroPeriodoGerencial').value
+                    })}`,
                     { cache: 'no-store' }
                 );
 
@@ -148,7 +204,7 @@
                 plotarMaquinas(resumo.maquinasComMaisIncidentes);
                 plotarComponentes(resumo.incidentesPorComponente);
                 document.getElementById('periodoResumo').textContent =
-                    `Últimas ${resumo.periodoSemanas} semanas`;
+                    `Últimas ${document.getElementById('filtroPeriodoGerencial').selectedOptions[0].textContent.toLowerCase()}`;
                 status.textContent = resumo.kpis.incidentesSemana == 0
                     ? 'Nenhum novo incidente foi identificado nesta semana.'
                     : '';

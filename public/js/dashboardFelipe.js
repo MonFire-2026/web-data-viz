@@ -483,11 +483,7 @@
     }
 
     function marcarPeriodo() {
-        document.querySelectorAll('[data-periodo]').forEach(function (botao) {
-            var ativo = botao.dataset.periodo == estado.periodo;
-            botao.classList.toggle('ativo', ativo);
-            botao.setAttribute('aria-pressed', String(ativo));
-        });
+        $('filtroPeriodoDisco').value = estado.periodo;
     }
 
     async function carregarMaquinas() {
@@ -528,13 +524,10 @@
         }
 
         marcarPeriodo();
-        document.querySelectorAll('[data-periodo]').forEach(function (botao) {
-            botao.addEventListener('click', function () {
-                estado.periodo = botao.dataset.periodo;
-                marcarPeriodo();
-                sincronizarUrl();
-                if (estado.maquina != null) carregar();
-            });
+        $('filtroPeriodoDisco').addEventListener('change', function (evento) {
+            estado.periodo = evento.target.value;
+            sincronizarUrl();
+            if (estado.maquina != null) carregar();
         });
         $('selServidor').addEventListener('change', function (evento) {
             estado.maquina = evento.target.value;

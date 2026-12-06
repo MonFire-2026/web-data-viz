@@ -27,4 +27,8 @@ router.post("/:idMaquina/codigo-ativacao", function (req, res) {
     maquinaController.regenerarCodigo(req, res);
 });
 
+router.patch("/desativar/:idMaquina", function (req, res) {
+    maquinaController.desativar(req, res);
+});
+
 module.exports = router;

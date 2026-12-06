@@ -29,6 +29,8 @@
     border-color: var(--dashboard-vermelho);
 }
 
+.botao-relatorio-rede { white-space: nowrap; }
+
 /* Menu lateral */
 
 .nav a i {
@@ -211,7 +213,10 @@
 /* Status da rede */
 
 .status-rede {
-    display: flex;
+    display: inline-flex;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
     min-height: 75px;
     padding: 15px;
     align-items: center;
@@ -556,3 +561,150 @@
         grid-column: 1;
     }
 }
+
+/* Gráfico de velocidade e comparativo na mesma linha; picos embaixo. */
+.conteudo-rede .rede-graficos-principais {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(240px, 0.85fr);
+    gap: 16px;
+}
+.conteudo-rede .painel-comparativo { grid-column: 2; grid-row: 1; }
+.conteudo-rede .rede-graficos-secundarios {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    margin-top: 0;
+}
+.conteudo-rede .painel-picos { grid-column: 1; grid-row: 1; }
+
+@media (max-width: 900px) {
+    .conteudo-rede .rede-graficos-principais { grid-template-columns: minmax(0, 1fr); }
+    .conteudo-rede .painel-comparativo { grid-column: 1; grid-row: auto; }
+}
+
+/* Mantém o resumo principal visível sem rolagem em telas desktop. */
+@media (min-width: 901px) and (min-height: 720px) {
+    body.pagina-dashboard-rede { overflow: hidden; }
+
+    .conteudo-rede {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1.8fr) minmax(150px, 1fr);
+        gap: 12px;
+        height: 100vh;
+        min-height: 0;
+        padding: 16px 24px;
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .conteudo-rede .topo-com-acoes {
+        min-width: 0;
+        margin: 0;
+        gap: 12px;
+    }
+
+    .conteudo-rede .topo-com-acoes h1 { font-size: clamp(26px, 2.4vw, 34px); }
+    .conteudo-rede .topo-com-acoes p { margin-top: 4px; font-size: 12px; }
+    .conteudo-rede .topo-com-acoes > div::after { margin-top: 8px; }
+    .conteudo-rede .acoes-rede { gap: 8px; flex-wrap: nowrap; }
+    .conteudo-rede .filtro-select { min-height: 42px; padding: 0 10px; }
+    .conteudo-rede .botao-topo { min-width: 0; min-height: 42px; padding: 0 14px; font-size: 12px; }
+
+    .conteudo-rede .kpis-rede { gap: 12px; margin: 0; }
+    .conteudo-rede .kpi-rede { min-height: 0; padding: 12px 16px; }
+    .conteudo-rede .kpi-icone { width: 30px; height: 30px; margin-bottom: 6px; font-size: 15px; }
+    .conteudo-rede .kpi-rede .kpi-rotulo { margin-bottom: 4px; font-size: 12px; }
+    .conteudo-rede .kpi-rede .kpi-valor { font-size: clamp(20px, 1.8vw, 27px); }
+    .conteudo-rede .kpi-alerta-destaque { min-height: 0; padding: 12px 16px; }
+    .conteudo-rede .kpi-alerta-numero span { font-size: 24px; }
+
+    .conteudo-rede .rede-graficos-principais {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(240px, 0.85fr);
+        gap: 12px;
+        min-height: 0;
+        max-width: none;
+        margin: 0;
+    }
+
+    .conteudo-rede .painel-transferencia {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        min-height: 0;
+        padding: 14px 18px;
+        box-sizing: border-box;
+    }
+
+    .conteudo-rede .painel-transferencia h2,
+    .conteudo-rede .painel-comparativo h2 { margin-bottom: 10px; font-size: 16px; }
+    .conteudo-rede .painel-picos h2 { margin-bottom: 10px; font-size: 18px; }
+    .conteudo-rede .cabecalho-painel p { margin: 3px 0 0; font-size: 11px; }
+    .conteudo-rede .grafico-transferencia { flex: 1; height: auto; min-height: 0; }
+    .conteudo-rede .painel-transferencia canvas { max-height: none; }
+
+    .conteudo-rede .rede-graficos-secundarios {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        height: 100%;
+        min-height: 0;
+        max-width: none;
+        margin: 0;
+    }
+
+    .conteudo-rede .painel-picos {
+        height: 100%;
+        min-height: 0;
+        padding: 10px 16px;
+        box-sizing: border-box;
+    }
+
+    .conteudo-rede .indicadores-picos { gap: 8px; margin-bottom: 8px; }
+    .conteudo-rede .indicadores-picos span { font-size: 12px; }
+    .conteudo-rede .indicadores-picos strong { font-size: clamp(16px, 1.5vw, 21px); }
+    .conteudo-rede .status-rede { min-height: 0; padding: 9px 12px; gap: 9px; }
+    .conteudo-rede .status-rede p { margin-top: 3px; font-size: 11px; }
+
+    .conteudo-rede .painel-comparativo {
+        display: flex;
+        flex-direction: column;
+        grid-column: auto;
+        grid-row: auto;
+        min-width: 0;
+        height: 100%;
+        min-height: 0;
+        padding: 14px 16px;
+        box-sizing: border-box;
+    }
+
+    .conteudo-rede .grafico-comparativo { flex: 1; width: 100%; height: auto; min-height: 0; }
+    .conteudo-rede .painel-comparativo canvas { max-width: 100%; max-height: 100%; }
+}
+
+@media (min-width: 901px) and (max-width: 1200px) and (min-height: 720px) {
+    .conteudo-rede .rede-graficos-principais {
+        grid-template-columns: minmax(0, 1.7fr) minmax(210px, 0.9fr);
+    }
+}
+
+@media (max-width: 850px) {
+    .conteudo-rede .rede-graficos-principais {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (min-width: 901px) and (max-width: 1200px) and (min-height: 720px) {
+    .conteudo-rede .topo-com-acoes {
+        display: grid;
+        grid-template-columns: minmax(145px, 1fr) minmax(0, 1fr);
+        row-gap: 6px;
+    }
+
+    .conteudo-rede .topo-com-acoes > div:first-child { grid-column: 1; grid-row: 1 / 3; }
+    .conteudo-rede .acoes-rede { grid-column: 2; grid-row: 1; }
+    .conteudo-rede .filtro-select { width: calc(50% - 4px); min-width: 0; }
+    .conteudo-rede .botao-relatorio-rede { grid-column: 2; grid-row: 2; justify-self: end; }
+}
+
+

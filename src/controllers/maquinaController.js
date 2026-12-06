@@ -284,11 +284,31 @@ async function regenerarCodigo(req, res) {
     }
 }
 
+async function desativar(req, res) {
+    var idMaquina = inteiroPositivo(req.params.idMaquina);
+    var idEmpresa = inteiroPositivo(req.body.idEmpresa);
+    var idSolicitante = inteiroPositivo(req.body.idSolicitante);
+    if (!idMaquina || !idEmpresa || !idSolicitante) {
+        return res.status(400).send("Dados de desativação inválidos.");
+    }
+    try {
+        var dados = await maquinaModel.buscarDadosParaDesativacao(idMaquina, idEmpresa, idSolicitante);
+        if (dados.length != 1) return res.status(404).send("Máquina ativa não encontrada nesta empresa ou permissão insuficiente.");
+        var resultado = await maquinaModel.desativar(idMaquina, idEmpresa);
+        if (resultado.affectedRows != 1) return res.status(409).send("A máquina já foi desativada ou teve sua situação alterada.");
+        return res.status(200).json({ mensagem: "Máquina desativada com sucesso." });
+    } catch (erro) {
+        console.error("Erro ao desativar máquina:", erro.message);
+        return res.status(500).send("Não foi possível desativar a máquina.");
+    }
+}
+
 module.exports = {
     listarMetricas,
     listarPorEmpresa,
     cadastrar,
     buscarConfiguracao,
     atualizarConfiguracao,
-    regenerarCodigo
+    regenerarCodigo,
+    desativar
 };

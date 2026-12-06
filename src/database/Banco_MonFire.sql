@@ -56,9 +56,10 @@ CREATE TABLE maquina (
     ip VARCHAR(45),
     sistema_operacional VARCHAR(100),
     situacao ENUM('PENDENTE', 'ATIVA', 'INATIVA') NOT NULL DEFAULT 'PENDENTE',
+    ativo TINYINT(1) NOT NULL DEFAULT 1,
     dtHr_ativacao DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    dtHr_atualizacao DATETIME DEFAULT CURRENT_TIMESTAMP,
-    dtHr_inativacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+    dtHr_atualizacao DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    dtHr_inativacao DATETIME DEFAULT NULL,
     fk_empresa INT NOT NULL,
     CONSTRAINT empresa_maquina FOREIGN KEY (fk_empresa) REFERENCES empresa(id),
     CONSTRAINT uk_empresa_mac UNIQUE (fk_empresa, mac),
@@ -70,6 +71,10 @@ CREATE TABLE maquina (
             AND ip IS NOT NULL
             AND sistema_operacional IS NOT NULL
         )
+    ),
+    CONSTRAINT ck_maquina_inativacao CHECK (
+        (ativo = 1 AND situacao <> 'INATIVA' AND dtHr_inativacao IS NULL)
+        OR (ativo = 0 AND situacao = 'INATIVA' AND dtHr_inativacao IS NOT NULL)
     )
 );
 
@@ -159,6 +164,9 @@ CREATE TABLE captura (
     CONSTRAINT fk_captura_configuracao
         FOREIGN KEY (fk_configuracao_maquina) REFERENCES configuracao_maquina(id)
 );
+
+CREATE INDEX idx_captura_data_configuracao
+    ON captura (dtHr_captura, fk_configuracao_maquina);
 
 -- Registra futuramente qual limite foi atingido por uma captura.
 -- A geração do alerta ainda não foi implementado
@@ -346,7 +354,9 @@ BEGIN
         ip = TRIM(p_ip),
         sistema_operacional = TRIM(p_sistema_operacional),
         situacao = 'ATIVA',
-        dtHr_ativacao = CURRENT_TIMESTAMP
+        ativo = 1,
+        dtHr_ativacao = CURRENT_TIMESTAMP,
+        dtHr_inativacao = NULL
     WHERE id = v_maquina_id;
 
     DELETE FROM codigo_ativacao
@@ -385,64 +395,80 @@ DELIMITER ;
 
 
 -- =====================================================
--- 1. CRIAR A VIEW COM TODAS AS INFORMAÇÕES DAS CAPTURAS
+-- 1. CRIAR A VIEW COM AS CINCO ÚLTIMAS CAPTURAS POR MÁQUINA E MÉTRICA
 -- =====================================================
 
-CREATE OR REPLACE VIEW vw_captura_geral AS
+CREATE OR REPLACE VIEW vw_ultimas_5_capturas AS
 SELECT
-    c.id AS captura_id,
-    c.valor,
-    c.dtHr_captura AS data_hora,
-    cm.fk_maquina AS maquina_id,
-    cm.fk_componente AS metrica_id,
-
-    maq.nome AS maquina_nome,
-    maq.hostname,
-    maq.mac,
-    maq.ip,
-    maq.sistema_operacional,
-    maq.situacao AS maquina_situacao,
-    maq.fk_empresa AS empresa_id,
-
-    cm.id AS configuracao_id,
-    cm.ativa AS configuracao_ativa,
-
-    comp.id AS componente_id,
-    comp.status_atividade AS componente_ativo,
-
-    tc.codigo AS metrica_codigo,
-    tc.nome AS componente_nome,
-
-    mc.nome AS metrica_nome,
-    mc.unidade_medida,
-    atencao.limite AS limite_atencao,
-    critico.limite AS limite_critico
-
-FROM captura c
-INNER JOIN configuracao_maquina cm
-    ON cm.id = c.fk_configuracao_maquina
-INNER JOIN maquina maq
-    ON maq.id = cm.fk_maquina
-INNER JOIN componente comp
-    ON comp.id = cm.fk_componente
-INNER JOIN tipo_componente tc
-    ON tc.id = comp.fk_tipo_componente
-INNER JOIN metrica_componente mc
-    ON mc.id = tc.fk_metrica_componente
-LEFT JOIN metrica_alerta atencao
-    ON atencao.fk_configuracao_maquina = cm.id
-    AND atencao.fk_nivel_alerta = 2
-LEFT JOIN metrica_alerta critico
-    ON critico.fk_configuracao_maquina = cm.id
-    AND critico.fk_nivel_alerta = 3
-LIMIT 1000;
-
+    ultimas.captura_id,
+    ultimas.maquina_id,
+    ultimas.maquina_nome,
+    ultimas.metrica_codigo,
+    ultimas.componente_nome,
+    ultimas.metrica_nome,
+    ultimas.valor,
+    ultimas.unidade_medida,
+    ultimas.data_hora,
+    ultimas.numero_captura
+FROM (
+    SELECT
+        c.id AS captura_id,
+        cm.fk_maquina AS maquina_id,
+        maq.nome AS maquina_nome,
+        tc.codigo AS metrica_codigo,
+        tc.nome AS componente_nome,
+        mc.nome AS metrica_nome,
+        c.valor,
+        mc.unidade_medida,
+        c.dtHr_captura AS data_hora,
+        ROW_NUMBER() OVER (
+            PARTITION BY cm.fk_maquina, tc.codigo
+            ORDER BY c.dtHr_captura DESC, c.id DESC
+        ) AS numero_captura
+    FROM captura c
+    INNER JOIN configuracao_maquina cm
+        ON cm.id = c.fk_configuracao_maquina
+    INNER JOIN maquina maq
+        ON maq.id = cm.fk_maquina
+    INNER JOIN componente comp
+        ON comp.id = cm.fk_componente
+    INNER JOIN tipo_componente tc
+        ON tc.id = comp.fk_tipo_componente
+    INNER JOIN metrica_componente mc
+        ON mc.id = tc.fk_metrica_componente
+    WHERE tc.codigo IN (
+        'CPU_USO',
+        'CPU_FREQUENCIA',
+        'RAM_USO',
+        'RAM_TOTAL',
+        'RAM_DISPONIVEL',
+        'RAM_EM_USO',
+        'RAM_SWAP_ENTRADA',
+        'RAM_SWAP_SAIDA',
+        'RAM_PSI_SOME',
+        'RAM_PSI_FULL',
+        'DISCO_USO',
+        'DISCO_TOTAL',
+        'DISCO_DISPONIVEL',
+        'DISCO_EM_USO',
+        'DISCO_LEITURA',
+        'DISCO_ESCRITA',
+        'DISCO_LATENCIA',
+        'REDE_RECEBIDA',
+        'REDE_ENVIADA',
+        'REDE_PACOTES_RECEBIDOS',
+        'REDE_PACOTES_ENVIADOS',
+        'REDE_ERROS_RECEBIDOS',
+        'REDE_ERROS_ENVIADOS',
+        'REDE_DESCARTES_RECEBIDOS',
+        'REDE_COLISOES'
+    )
+) AS ultimas
+WHERE ultimas.numero_captura <= 5;
 
 SELECT *
-FROM vw_captura_geral
-ORDER BY data_hora;
-
-USE MonFire;
+FROM vw_ultimas_5_capturas
+ORDER BY maquina_id, metrica_codigo, numero_captura;
 
 -- TABELA DE CAPTURA DE APLICATIVOS
 

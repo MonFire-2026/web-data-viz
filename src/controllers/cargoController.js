@@ -167,7 +167,7 @@ async function excluir(req, res) {
 
         if (resultado.affectedRows == 0) {
             return res.status(409).json({
-                mensagem: "Não é possível excluir um cargo que possui vínculos com usuários."
+                mensagem: "Não é possível remover este cargo porque há usuário(s) vinculado(s) a ele."
             });
         }
 
