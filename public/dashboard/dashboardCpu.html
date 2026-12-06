@@ -66,7 +66,7 @@
                 </p>
             </div>
 
-            <button class="botao-topo" type="button" disabled>
+            <button class="botao-topo" id="btnRelatorioCpu" type="button" disabled>
                 Gerar relatório
             </button>
         </header>
@@ -122,27 +122,27 @@
 
         </section>
 
-        
-<!-- Gráficos de utilização da CPU -->
-<section class="paineis-cpu">
 
-    <div class="painel">
-        <h2>Histórico de utilização da CPU</h2>
+        <!-- Gráficos de utilização da CPU -->
+        <section class="paineis-cpu">
 
-        <div class="area-grafico historico-cpu">
-            <canvas id="graficoHistoricoCpu"></canvas>
-        </div>
-    </div>
+            <div class="painel">
+                <h2>Histórico de utilização da CPU</h2>
 
-    <div class="painel">
-        <h2>Estados de utilização</h2>
+                <div class="area-grafico historico-cpu">
+                    <canvas id="graficoHistoricoCpu"></canvas>
+                </div>
+            </div>
 
-        <div class="grafico-secundario">
-            <canvas id="graficoEstados"></canvas>
-        </div>
-    </div>
+            <div class="painel">
+                <h2>Estados de utilização</h2>
 
-</section>
+                <div class="grafico-secundario">
+                    <canvas id="graficoEstados"></canvas>
+                </div>
+            </div>
+
+        </section>
 
 
     </main>

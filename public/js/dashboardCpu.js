@@ -159,6 +159,7 @@ const graficoEstados = new Chart(
 const ID_EMPRESA_ATUAL = Number(sessionStorage.ID_EMPRESA);
 
 const seletorServidor = document.getElementById('servidor');
+const botaoRelatorioCpu = document.getElementById('btnRelatorioCpu');
 const seletorPeriodo = document.getElementById('periodo');
 
 const kpiUsoAtual = document.getElementById('kpiUsoAtual');
@@ -166,8 +167,7 @@ const kpiMedia = document.getElementById('kpiMedia');
 const kpiPico = document.getElementById('kpiPico');
 const kpiTempoCritico = document.getElementById('kpiTempoCritico');
 
-// Identifica a consulta mais recente para evitar que
-// respostas antigas sobrescrevam os dados da tela.
+let enviandoRelatorioCpu = false;
 let ultimaRequisicaoCpu = 0;
 
 
@@ -440,25 +440,61 @@ async function atualizarCpu() {
 
 // Atualizar ao selecionar outro servidor.
 seletorServidor.addEventListener('change', () => {
-
     ultimaRequisicaoCpu++;
-
     limparDadosCpu();
     atualizarCpu();
+    atualizarBotaoRelatorioCpu();
 });
 
 
 // Atualizar ao mudar o período.
 seletorPeriodo.addEventListener('change', () => {
-
     ultimaRequisicaoCpu++;
-
     limparDadosCpu();
     atualizarCpu();
 });
 
 
+
+function atualizarBotaoRelatorioCpu() {
+    botaoRelatorioCpu.disabled =
+        enviandoRelatorioCpu || !Number(seletorServidor.value);
+}
+
+async function enviarRelatorioCpu() {
+    const idMaquina = Number(seletorServidor.value);
+    const periodo = seletorPeriodo.value;
+
+    if (!idMaquina || enviandoRelatorioCpu) return;
+
+    enviandoRelatorioCpu = true;
+    atualizarBotaoRelatorioCpu();
+    botaoRelatorioCpu.textContent = 'Enviando relatório...';
+
+    try {
+        const url = `/cpu/relatorio/${idMaquina}?idEmpresa=${ID_EMPRESA_ATUAL}&periodo=${encodeURIComponent(periodo)}`;
+
+        const resposta = await fetch(url, { method: 'POST' });
+        const resultado = await resposta.json().catch(() => ({}));
+
+        if (!resposta.ok) {
+            throw new Error(resultado.mensagem || 'Não foi possível enviar o relatório.');
+        }
+
+        alert(resultado.mensagem || 'Relatório enviado ao Slack.');
+
+    } catch (erro) {
+        alert(erro.message);
+
+    } finally {
+        enviandoRelatorioCpu = false;
+        botaoRelatorioCpu.textContent = 'Gerar relatório';
+        atualizarBotaoRelatorioCpu();
+    }
+}
+
 // Inicialização.
+botaoRelatorioCpu.addEventListener('click', enviarRelatorioCpu);
 carregarServidores();
 
 
