@@ -27,4 +27,8 @@ router.get("/processos/atual/:idMaquina", function (req, res) {
     medidaController.buscarAplicativosAtuais(req, res);
 });
 
+router.post("/processos/:idMaquina/relatorio", function (req, res) {
+    medidaController.enviarRelatorioProcessosSlack(req, res);
+});
+
 module.exports = router;

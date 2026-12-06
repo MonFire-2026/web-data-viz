@@ -16,7 +16,8 @@ const CONFIG_DASH = {
         tbodyProcessos: "tabelaProcessos",
         faixaAlerta: "faixaAlerta",
         textoAlerta: "textoAlerta",
-        mensagemMaquinas: "mensagemMaquinas"
+        mensagemMaquinas: "mensagemMaquinas",
+        btnRelatorioSlack: "btnRelatorioSlack"
     }
 };
 
@@ -24,18 +25,29 @@ let graficoCorrelacao = null;
 let timerAtualizacao = null;
 let idMaquinaMonitorada = null;
 let periodoProcessosDias = CONFIG_DASH.PERIODO_PADRAO_DIAS;
+let enviandoRelatorio = false;
 
 window.addEventListener("DOMContentLoaded", async () => {
     definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO);
+
     document.getElementById("seletorMaquinas").addEventListener("change", async (evento) => {
-        idMaquinaMonitorada = Number(evento.target.value);
+        idMaquinaMonitorada = Number(evento.target.value) || null;
         atualizarMensagemMaquinaSelecionada();
         await atualizarDashboardProcessos();
     });
+
     document.getElementById("filtroPeriodoProcessos").addEventListener("change", async (evento) => {
         periodoProcessosDias = Number(evento.target.value);
         await atualizarDashboardProcessos();
     });
+
+    document.addEventListener("click", (evento) => {
+        const botao = evento.target.closest(`#${CONFIG_DASH.IDS.btnRelatorioSlack}`);
+        if (botao) {
+            enviarRelatorioSlack();
+        }
+    });
+
     await identificarMaquinaCliente();
     await atualizarDashboardProcessos();
 
@@ -45,12 +57,36 @@ window.addEventListener("DOMContentLoaded", async () => {
     );
 });
 
+async function enviarRelatorioSlack() {
+    if (!idMaquinaMonitorada || enviandoRelatorio) {
+        return;
+    }
+
+    enviandoRelatorio = true;
+    const idEmpresa = sessionStorage.getItem("ID_EMPRESA") || "";
+
+    try {
+        const url = `/medidas/processos/${encodeURIComponent(idMaquinaMonitorada)}/relatorio`
+            + `?idEmpresa=${encodeURIComponent(idEmpresa)}&periodo=${encodeURIComponent(periodoProcessosDias)}`;
+        const resposta = await fetch(url, { method: "POST" });
+
+        if (!resposta.ok) {
+            const resultado = await resposta.json().catch(() => ({}));
+            console.error(resultado.mensagem || "Não foi possível enviar o relatório ao Slack.");
+        }
+    } catch (erro) {
+        console.error("Falha ao enviar o relatório ao Slack:", erro);
+    } finally {
+        enviandoRelatorio = false;
+    }
+}
+
 async function identificarMaquinaCliente() {
     const params = new URLSearchParams(window.location.search);
     const idUrl = params.get("idMaquina");
     const idEmpresa = sessionStorage.getItem("ID_EMPRESA");
     if (!idEmpresa) {
-        idMaquinaMonitorada = sessionStorage.getItem("ID_MAQUINA") || 2;
+        idMaquinaMonitorada = Number(sessionStorage.getItem("ID_MAQUINA")) || 2;
         return;
     }
 
@@ -103,7 +139,7 @@ async function identificarMaquinaCliente() {
         atualizarMensagemMaquinaSelecionada();
     } catch (erro) {
         console.error("Erro ao identificar VM02:", erro);
-        idMaquinaMonitorada = sessionStorage.getItem("ID_MAQUINA") || 2;
+        idMaquinaMonitorada = Number(sessionStorage.getItem("ID_MAQUINA")) || 2;
     }
 }
 
