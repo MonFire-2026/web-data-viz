@@ -3,8 +3,8 @@ const CONFIG_DASH = {
     LIMITE_HISTORICO_GRAFICO: 10,
     PERIODO_PADRAO_DIAS: 30,
     LIMITE_TABELA_APLICATIVOS: 10,
-    LIMIAR_RISCO_ALTO: 60.0,
-    LIMIAR_RISCO_MODERADO: 45.0,
+    LIMIAR_RISCO_ALTO_PADRAO: 60.0,
+    LIMIAR_RISCO_MODERADO_PADRAO: 45.0,
     IDS: {
         kpiTotalProcessos: "kpiTotalProcessos",
         kpiMaiorConsumo: "kpiMaiorConsumo",
@@ -26,7 +26,7 @@ let idMaquinaMonitorada = null;
 let periodoProcessosDias = CONFIG_DASH.PERIODO_PADRAO_DIAS;
 
 window.addEventListener("DOMContentLoaded", async () => {
-    definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO);
+    definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO);
     document.getElementById("seletorMaquinas").addEventListener("change", async (evento) => {
         idMaquinaMonitorada = Number(evento.target.value);
         atualizarMensagemMaquinaSelecionada();
@@ -159,12 +159,32 @@ function aplicarEstiloCardRisco(cardRisco, elRiscoNivel, dataNivel) {
         cardRisco.style.borderColor = "#991b1b";
         if (elRiscoNivel) elRiscoNivel.style.color = "#ffffff";
         if (rotulo) rotulo.style.color = "#fee2e2";
+    } else if (dataNivel === "moderado") {
+        cardRisco.style.backgroundColor = "#b45309";
+        cardRisco.style.borderColor = "#92400e";
+        if (elRiscoNivel) elRiscoNivel.style.color = "#ffffff";
+        if (rotulo) rotulo.style.color = "#fef3c7";
     } else {
         cardRisco.style.backgroundColor = "";
         cardRisco.style.borderColor = "";
         if (elRiscoNivel) elRiscoNivel.style.color = "";
         if (rotulo) rotulo.style.color = "";
     }
+}
+
+function obterLimiaresMaquina(registro) {
+    const brutoCritico = registro.limiteCritico ?? registro.limite_critico;
+    const brutoAtencao = registro.limiteAtencao ?? registro.limite_atencao;
+
+    const limiarCritico = brutoCritico !== null && brutoCritico !== undefined && !Number.isNaN(Number(brutoCritico))
+        ? Number(brutoCritico)
+        : CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO;
+
+    const limiarAtencao = brutoAtencao !== null && brutoAtencao !== undefined && !Number.isNaN(Number(brutoAtencao))
+        ? Number(brutoAtencao)
+        : CONFIG_DASH.LIMIAR_RISCO_MODERADO_PADRAO;
+
+    return { limiarAtencao, limiarCritico };
 }
 
 function renderizarKpisETabela(aplicativos) {
@@ -178,6 +198,9 @@ function renderizarKpisETabela(aplicativos) {
     );
     const maiorConsumidor = listaOrdenada[0];
     const usoRamTotalPct = Number(maiorConsumidor.usoRamPct || 0);
+    const { limiarAtencao, limiarCritico } = obterLimiaresMaquina(maiorConsumidor);
+
+    definirTexto(CONFIG_DASH.IDS.limiteRisco, limiarCritico);
 
     const ramTotalProcessosMb = listaOrdenada.reduce(
         (acumulador, item) => acumulador + Number(item.memoriaMb || 0),
@@ -200,10 +223,10 @@ function renderizarKpisETabela(aplicativos) {
     let nivelRisco = "Baixo";
     let dataNivel = "baixo";
 
-    if (usoRamTotalPct >= CONFIG_DASH.LIMIAR_RISCO_ALTO || pctTop3SobreUso >= CONFIG_DASH.LIMIAR_RISCO_ALTO) {
+    if (usoRamTotalPct >= limiarCritico || pctTop3SobreUso >= limiarCritico) {
         nivelRisco = "Alto";
         dataNivel = "alto";
-    } else if (usoRamTotalPct >= CONFIG_DASH.LIMIAR_RISCO_MODERADO) {
+    } else if (usoRamTotalPct >= limiarAtencao || pctTop3SobreUso >= limiarAtencao) {
         nivelRisco = "Moderado";
         dataNivel = "moderado";
     }
@@ -214,18 +237,20 @@ function renderizarKpisETabela(aplicativos) {
     if (maiorConsumidor.dataHora) {
         definirTexto(
             CONFIG_DASH.IDS.avisoProcessos,
-            `Última captura registrada em ${maiorConsumidor.dataHora} (Uso total de RAM: ${usoRamTotalPct.toFixed(1)}%).`
+            `Última captura registrada em ${maiorConsumidor.dataHora} ` +
+            `(Uso total de RAM: ${usoRamTotalPct.toFixed(1)}% | Atenção: ${limiarAtencao}% | Crítico: ${limiarCritico}%).`
         );
     }
 
-    const alertaAtivo = nivelRisco === "Alto";
+    const alertaCriticoAtivo = nivelRisco === "Alto";
+    const alertaModeradoAtivo = nivelRisco === "Moderado";
     const tbody = document.getElementById(CONFIG_DASH.IDS.tbodyProcessos);
     const top10Aplicativos = listaOrdenada.slice(0, CONFIG_DASH.LIMITE_TABELA_APLICATIVOS);
 
     if (tbody) {
         tbody.innerHTML = top10Aplicativos
             .map((app, index) => {
-                const destacarLinha = alertaAtivo && index < 3;
+                const destacarLinha = (alertaCriticoAtivo || alertaModeradoAtivo) && index < 3;
                 const qtd = Number(app.qtdInstancias || 1);
                 const nomeFormatado = qtd > 1
                     ? `${escaparHtml(app.nome)} (${qtd})`
@@ -246,13 +271,28 @@ function renderizarKpisETabela(aplicativos) {
     const textoAlerta = document.getElementById(CONFIG_DASH.IDS.textoAlerta);
 
     if (faixaAlerta) {
-        faixaAlerta.hidden = !alertaAtivo;
+        faixaAlerta.hidden = !(alertaCriticoAtivo || alertaModeradoAtivo);
+        if (alertaModeradoAtivo) {
+            faixaAlerta.style.backgroundColor = "#fef3c7";
+            faixaAlerta.style.color = "#92400e";
+            faixaAlerta.style.borderColor = "#f59e0b";
+        } else {
+            faixaAlerta.style.backgroundColor = "";
+            faixaAlerta.style.color = "";
+            faixaAlerta.style.borderColor = "";
+        }
     }
-    if (textoAlerta && alertaAtivo) {
+
+    if (textoAlerta && alertaCriticoAtivo) {
         const percentualExibido = Math.round(pctTop3SobreUso || usoRamTotalPct);
         textoAlerta.textContent =
-            `ALERTA: Os top 3 processos em execução ocupam ${percentualExibido}% do uso total de Memória RAM. ` +
+            `ALERTA CRÍTICO: O uso de RAM atingiu ${usoRamTotalPct.toFixed(1)}% ` +
+            `(limite crítico configurado: ${limiarCritico}% | top 3 representam ${percentualExibido}% do uso). ` +
             `Elevado risco de queda ou lentidão do servidor.`;
+    } else if (textoAlerta && alertaModeradoAtivo) {
+        textoAlerta.textContent =
+            `ALERTA DE ATENÇÃO: O uso de RAM atingiu ${usoRamTotalPct.toFixed(1)}% ` +
+            `(limite de atenção configurado: ${limiarAtencao}%). Monitore os processos em execução.`;
     }
 }
 
@@ -260,6 +300,7 @@ function renderizarEstadoVazio() {
     definirTexto(CONFIG_DASH.IDS.kpiTotalProcessos, "0");
     definirTexto(CONFIG_DASH.IDS.kpiMaiorConsumo, "—");
     definirTexto(CONFIG_DASH.IDS.kpiRiscoNivel, "Baixo");
+    definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO);
 
     const cardRisco = document.getElementById(CONFIG_DASH.IDS.cardRisco);
     const elRiscoNivel = document.getElementById(CONFIG_DASH.IDS.kpiRiscoNivel);

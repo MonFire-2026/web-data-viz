@@ -145,6 +145,8 @@ function buscarAplicativosAtuais(idMaquina){
             c.id AS idCaptura,
             DATE_FORMAT(c.dtHr_captura, '%d/%m/%Y %H:%i:%s') AS dataHora,
             c.valor AS usoRamPct,
+            MAX(CASE WHEN na.estado = 'Atenção' THEN ma.limite END) AS limiteAtencao,
+            MAX(CASE WHEN na.estado = 'Crítico' THEN ma.limite END) AS limiteCritico,
             ca.nome,
             ca.qtd_instancias AS qtdInstancias,
             ca.status,
@@ -154,6 +156,11 @@ function buscarAplicativosAtuais(idMaquina){
             ca.rede_mbps AS redeMbps
         FROM captura_aplicativo AS ca
         INNER JOIN captura AS c ON c.id = ca.fk_captura
+        INNER JOIN configuracao_maquina AS cm ON cm.id = c.fk_configuracao_maquina
+        LEFT JOIN metrica_alerta AS ma ON ma.fk_configuracao_maquina = cm.id
+        LEFT JOIN nivel_alerta AS na
+            ON na.id = ma.fk_nivel_alerta
+            AND na.estado IN ('Atenção', 'Crítico')
         WHERE ca.fk_captura = (
             SELECT c2.id
             FROM captura AS c2
@@ -166,6 +173,18 @@ function buscarAplicativosAtuais(idMaquina){
             ORDER BY c2.dtHr_captura DESC, c2.id DESC
             LIMIT 1
         )
+        GROUP BY
+            c.id,
+            c.dtHr_captura,
+            c.valor,
+            ca.id,
+            ca.nome,
+            ca.qtd_instancias,
+            ca.status,
+            ca.uso_cpu,
+            ca.memoria_mb,
+            ca.disco_mb_s,
+            ca.rede_mbps
         ORDER BY ca.memoria_mb DESC;
     `;
 
