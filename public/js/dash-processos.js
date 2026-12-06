@@ -17,8 +17,7 @@ const CONFIG_DASH = {
         faixaAlerta: "faixaAlerta",
         textoAlerta: "textoAlerta",
         mensagemMaquinas: "mensagemMaquinas",
-        btnRelatorioSlack: "btnRelatorioSlack",
-        statusRelatorio: "statusRelatorio"
+        btnRelatorioSlack: "btnRelatorioSlack"
     }
 };
 
@@ -26,31 +25,30 @@ let graficoCorrelacao = null;
 let timerAtualizacao = null;
 let idMaquinaMonitorada = null;
 let periodoProcessosDias = CONFIG_DASH.PERIODO_PADRAO_DIAS;
+let enviandoRelatorio = false;
 
 window.addEventListener("DOMContentLoaded", async () => {
     definirTexto(CONFIG_DASH.IDS.limiteRisco, CONFIG_DASH.LIMIAR_RISCO_ALTO_PADRAO);
 
     document.getElementById("seletorMaquinas").addEventListener("change", async (evento) => {
         idMaquinaMonitorada = Number(evento.target.value) || null;
-        definirTexto(CONFIG_DASH.IDS.statusRelatorio, "");
-        atualizarEstadoBotaoRelatorio();
         atualizarMensagemMaquinaSelecionada();
         await atualizarDashboardProcessos();
     });
 
     document.getElementById("filtroPeriodoProcessos").addEventListener("change", async (evento) => {
         periodoProcessosDias = Number(evento.target.value);
-        definirTexto(CONFIG_DASH.IDS.statusRelatorio, "");
         await atualizarDashboardProcessos();
     });
 
-    const btnRelatorio = document.getElementById(CONFIG_DASH.IDS.btnRelatorioSlack);
-    if (btnRelatorio) {
-        btnRelatorio.addEventListener("click", enviarRelatorioSlack);
-    }
+    document.addEventListener("click", (evento) => {
+        const botao = evento.target.closest(`#${CONFIG_DASH.IDS.btnRelatorioSlack}`);
+        if (botao) {
+            enviarRelatorioSlack();
+        }
+    });
 
     await identificarMaquinaCliente();
-    atualizarEstadoBotaoRelatorio();
     await atualizarDashboardProcessos();
 
     timerAtualizacao = setInterval(
@@ -59,48 +57,27 @@ window.addEventListener("DOMContentLoaded", async () => {
     );
 });
 
-function atualizarEstadoBotaoRelatorio() {
-    const botao = document.getElementById(CONFIG_DASH.IDS.btnRelatorioSlack);
-    if (botao) {
-        botao.disabled = !idMaquinaMonitorada;
-    }
-}
-
 async function enviarRelatorioSlack() {
-    const botao = document.getElementById(CONFIG_DASH.IDS.btnRelatorioSlack);
-    const status = document.getElementById(CONFIG_DASH.IDS.statusRelatorio);
-
-    if (!idMaquinaMonitorada) {
-        if (status) status.textContent = "Selecione uma máquina para gerar o relatório.";
+    if (!idMaquinaMonitorada || enviandoRelatorio) {
         return;
     }
 
+    enviandoRelatorio = true;
     const idEmpresa = sessionStorage.getItem("ID_EMPRESA") || "";
-
-    if (botao) botao.disabled = true;
-    if (status) status.textContent = "Gerando e enviando relatório…";
 
     try {
         const url = `/medidas/processos/${encodeURIComponent(idMaquinaMonitorada)}/relatorio`
             + `?idEmpresa=${encodeURIComponent(idEmpresa)}&periodo=${encodeURIComponent(periodoProcessosDias)}`;
         const resposta = await fetch(url, { method: "POST" });
-        const resultado = await resposta.json().catch(() => ({}));
 
         if (!resposta.ok) {
-            throw new Error(resultado.mensagem || "Não foi possível enviar o relatório.");
-        }
-
-        if (status) {
-            status.textContent = resultado.mensagem || "Relatório enviado ao Slack.";
+            const resultado = await resposta.json().catch(() => ({}));
+            console.error(resultado.mensagem || "Não foi possível enviar o relatório ao Slack.");
         }
     } catch (erro) {
-        if (status) {
-            status.textContent = erro.message || "Falha ao enviar o relatório ao Slack.";
-        }
+        console.error("Falha ao enviar o relatório ao Slack:", erro);
     } finally {
-        if (botao) {
-            botao.disabled = idMaquinaMonitorada == null;
-        }
+        enviandoRelatorio = false;
     }
 }
 
@@ -177,7 +154,6 @@ function atualizarMensagemMaquinaSelecionada() {
 async function atualizarDashboardProcessos() {
     if (!idMaquinaMonitorada) {
         await identificarMaquinaCliente();
-        atualizarEstadoBotaoRelatorio();
     }
 
     const idMaquina = idMaquinaMonitorada;

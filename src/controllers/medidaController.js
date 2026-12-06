@@ -363,94 +363,131 @@ function escaparTextoPdf(texto) {
         .replace(/\)/g, "\\)");
 }
 
+function formatarDecimalPt(valor, casas = 1) {
+    return Number(valor || 0).toFixed(casas).replace(".", ",");
+}
+
 function montarPdfRelatorioProcessos(dados) {
     const comandos = [];
+    const margemEsq = 28;
+    const larguraBloco = 539;
+    const colValorX = 345;
 
-    const escrever = (texto, x, y, tamanho = 10, negrito = false) => {
+    const escrever = (texto, x, y, tamanho = 9, negrito = false, corRgb = "0.12 0.16 0.22") => {
         const fonte = negrito ? "/F2" : "/F1";
         comandos.push(
-            `BT ${fonte} ${tamanho} Tf ${x} ${y} Td (${escaparTextoPdf(texto)}) Tj ET`
+            `${corRgb} rg BT ${fonte} ${tamanho} Tf ${x} ${y} Td (${escaparTextoPdf(texto)}) Tj ET`
         );
     };
 
-    const linhaHorizontal = (y, cinza = 0.8) => {
-        comandos.push(`${cinza} G 0.8 w 40 ${y} m 555 ${y} l S 0 G`);
-    };
-
-    escrever("MonFire - Relatório de Análise de Processos", 40, 800, 16, true);
-    escrever("Resumo de consumo de Memória RAM e processos em execução", 40, 782, 10, false);
-    linhaHorizontal(772, 0.3);
-
-    escrever(`Empresa: ${dados.nomeEmpresa}`, 40, 754, 10, true);
-    escrever(`Máquina: ${dados.nomeMaquina} (${dados.detalhesMaquina})`, 40, 739, 10, false);
-    escrever(`Período analisado: ${dados.labelPeriodo}`, 40, 724, 10, false);
-    escrever(`Gerado em: ${dados.geradoEm} | Última captura: ${dados.ultimaCaptura}`, 40, 709, 9, false);
-    linhaHorizontal(698);
-
-    escrever("1. Indicadores Principais", 40, 680, 12, true);
-    escrever(`Processos ativos na instância: ${dados.totalProcessos} processo(s) em ${dados.totalAplicativos} aplicativo(s)`, 48, 662, 10, false);
-    escrever(`Maior consumo de RAM: ${dados.maiorConsumidorNome} (${dados.maiorConsumidorMb.toFixed(1)} MB)`, 48, 647, 10, false);
-    escrever(`Uso total de RAM capturado: ${dados.usoRamPct.toFixed(1)}% (Top 3 representam ${dados.pctTop3SobreUso.toFixed(1)}%)`, 48, 632, 10, false);
-    escrever(`Risco de instabilidade: ${dados.nivelRisco} (Atenção: ${dados.limiarAtencao}% | Crítico: ${dados.limiarCritico}%)`, 48, 617, 10, true);
-    linhaHorizontal(604);
-
-    escrever("2. Correlação: Processos em Execução vs. Uso de RAM (Período)", 40, 586, 12, true);
+    // Cabeçalho superior vermelho (padrão MonFire)
+    comandos.push("0.84 0.13 0.13 rg 0 780 595 62 re f");
+    escrever("MonFire", margemEsq, 814, 17, true, "1 1 1");
     escrever(
-        `Média no período: ${dados.mediaProcessosPeriodo.toFixed(1)} processos | RAM média: ${dados.mediaRamPeriodo.toFixed(1)}% | Pico de RAM: ${dados.picoRamPeriodo.toFixed(1)}%`,
-        48,
-        568,
-        10,
-        false
+        "Monitoramento preditivo de servidores - relatório de processos",
+        margemEsq,
+        795,
+        9.5,
+        false,
+        "1 1 1"
     );
 
-    let y = 548;
-    if (dados.historicoCorrelacao.length > 0) {
-        escrever("Horário", 48, y, 9, true);
-        escrever("Processos Ativos", 170, y, 9, true);
-        escrever("Aplicativos", 310, y, 9, true);
-        escrever("Uso de RAM (%)", 430, y, 9, true);
-        y -= 6;
-        linhaHorizontal(y, 0.85);
-        y -= 13;
+    let y = 766;
 
-        dados.historicoCorrelacao.slice(0, 8).forEach((item) => {
-            escrever(String(item.horario || "-"), 48, y, 9, false);
-            escrever(String(item.totalProcessos ?? 0), 170, y, 9, false);
-            escrever(String(item.totalAplicativos ?? 0), 310, y, 9, false);
-            escrever(`${Number(item.usoRamPct || 0).toFixed(1)}%`, 430, y, 9, false);
-            y -= 14;
+    const desenharSecaoPares = (titulo, linhas) => {
+        const alturaCabecalho = 18;
+        const alturaLinha = 15.5;
+
+        // Faixa azul-marinho da seção
+        comandos.push(`0.10 0.14 0.22 rg ${margemEsq} ${y - alturaCabecalho} ${larguraBloco} ${alturaCabecalho} re f`);
+        escrever(titulo.toUpperCase(), margemEsq + 8, y - 12.5, 8.5, true, "1 1 1");
+        y -= alturaCabecalho;
+
+        linhas.forEach((linha, indice) => {
+            const yTopo = y;
+            const yBase = y - alturaLinha;
+
+            if (indice % 2 === 1) {
+                comandos.push(`0.95 0.96 0.98 rg ${margemEsq} ${yBase} ${larguraBloco} ${alturaLinha} re f`);
+            }
+
+            // Borda vertical esquerda sutil
+            comandos.push(`0.78 0.82 0.88 RG 0.8 w ${margemEsq} ${yBase} m ${margemEsq} ${yTopo} l S`);
+
+            escrever(linha[0], margemEsq + 8, yBase + 4.5, 8.8, false, "0.18 0.22 0.28");
+            escrever(linha[1], colValorX, yBase + 4.5, 8.8, true, "0.10 0.14 0.22");
+            y = yBase;
         });
-    } else {
-        escrever("Sem histórico de correlação registrado para o período selecionado.", 48, y, 9, false);
-        y -= 16;
-    }
 
-    linhaHorizontal(y, 0.8);
-    y -= 18;
+        y -= 8;
+    };
 
-    escrever("3. Top 10 Processos em Execução (Maior Consumo de Memória)", 40, y, 12, true);
-    y -= 18;
+    desenharSecaoPares("Identificação", [
+        ["Servidor", dados.nomeMaquina],
+        ["Empresa", dados.nomeEmpresa],
+        ["Período analisado", dados.labelPeriodo],
+        ["Capturas analisadas", String(dados.totalCapturasPeriodo)],
+        ["Última captura", dados.ultimaCaptura]
+    ]);
 
-    escrever("#", 48, y, 9, true);
-    escrever("Processo (Instâncias)", 72, y, 9, true);
-    escrever("Status", 340, y, 9, true);
-    escrever("Memória (MB)", 450, y, 9, true);
-    y -= 6;
-    linhaHorizontal(y, 0.85);
-    y -= 14;
+    desenharSecaoPares("Utilização de Processos e RAM", [
+        ["Processos ativos na instância", `${dados.totalProcessos} processos (${dados.totalAplicativos} aplicativos)`],
+        ["Maior consumo de RAM", `${dados.maiorConsumidorNome} (${formatarDecimalPt(dados.maiorConsumidorMb, 1)} MB)`],
+        ["Uso atual de RAM", `${formatarDecimalPt(dados.usoRamPct, 1)}%`],
+        ["Uso médio de RAM (período)", `${formatarDecimalPt(dados.mediaRamPeriodo, 1)}%`],
+        ["Pico de uso de RAM (período)", `${formatarDecimalPt(dados.picoRamPeriodo, 1)}%`]
+    ]);
+
+    desenharSecaoPares("Limites Configurados", [
+        ["Limite de atenção", `${formatarDecimalPt(dados.limiarAtencao, 1)}%`],
+        ["Limite crítico", `${formatarDecimalPt(dados.limiarCritico, 1)}%`]
+    ]);
+
+    desenharSecaoPares("Estados e Concentração", [
+        ["Risco de instabilidade atual", dados.nivelRisco],
+        ["Média de processos ativos", `${formatarDecimalPt(dados.mediaProcessosPeriodo, 1)} processos`],
+        ["Participação Top 3 processos", `${formatarDecimalPt(dados.pctTop3SobreUso, 1)}% da RAM`]
+    ]);
+
+    // Tabela Top 10 Processos no mesmo padrão visual
+    const alturaCabecalhoTabela = 18;
+    const alturaLinhaTabela = 15;
+    comandos.push(`0.10 0.14 0.22 rg ${margemEsq} ${y - alturaCabecalhoTabela} ${larguraBloco} ${alturaCabecalhoTabela} re f`);
+    escrever("TOP PROCESSOS EM EXECUÇÃO (MAIOR CONSUMO DE RAM)", margemEsq + 8, y - 12.5, 8.5, true, "1 1 1");
+    y -= alturaCabecalhoTabela;
+
+    // Cabeçalho das colunas
+    comandos.push(`0.91 0.93 0.96 rg ${margemEsq} ${y - alturaLinhaTabela} ${larguraBloco} ${alturaLinhaTabela} re f`);
+    comandos.push(`0.78 0.82 0.88 RG 0.8 w ${margemEsq} ${y - alturaLinhaTabela} m ${margemEsq} ${y} l S`);
+    escrever("#", margemEsq + 8, y - 10.5, 8.3, true, "0.10 0.14 0.22");
+    escrever("Processo", margemEsq + 30, y - 10.5, 8.3, true, "0.10 0.14 0.22");
+    escrever("Status", 345, y - 10.5, 8.3, true, "0.10 0.14 0.22");
+    escrever("Memória", 465, y - 10.5, 8.3, true, "0.10 0.14 0.22");
+    y -= alturaLinhaTabela;
 
     dados.top10Aplicativos.forEach((app, idx) => {
+        const yTopo = y;
+        const yBase = y - alturaLinhaTabela;
         const qtd = Number(app.qtdInstancias || 1);
         const nomeExibido = qtd > 1 ? `${app.nome} (${qtd})` : app.nome;
-        escrever(String(idx + 1), 48, y, 9, false);
-        escrever(nomeExibido.slice(0, 44), 72, y, 9, false);
-        escrever(String(app.status || "Ativo"), 340, y, 9, false);
-        escrever(`${Number(app.memoriaMb || 0).toFixed(1)} MB`, 450, y, 9, false);
-        y -= 15;
+
+        if (idx % 2 === 1) {
+            comandos.push(`0.95 0.96 0.98 rg ${margemEsq} ${yBase} ${larguraBloco} ${alturaLinhaTabela} re f`);
+        }
+        comandos.push(`0.78 0.82 0.88 RG 0.8 w ${margemEsq} ${yBase} m ${margemEsq} ${yTopo} l S`);
+
+        escrever(String(idx + 1), margemEsq + 8, yBase + 4.2, 8.3, false, "0.18 0.22 0.28");
+        escrever(nomeExibido.slice(0, 44), margemEsq + 30, yBase + 4.2, 8.3, false, "0.18 0.22 0.28");
+        escrever(String(app.status || "Ativo"), 345, yBase + 4.2, 8.3, false, "0.18 0.22 0.28");
+        escrever(`${formatarDecimalPt(app.memoriaMb, 1)} MB`, 465, yBase + 4.2, 8.3, true, "0.10 0.14 0.22");
+        y = yBase;
     });
 
-    linhaHorizontal(48, 0.85);
-    escrever("Documento gerado automaticamente pela plataforma MonFire.", 40, 35, 8, false);
+    y -= 8;
+
+    desenharSecaoPares("Geração", [
+        ["Relatório gerado em", dados.geradoEm]
+    ]);
 
     const streamBuffer = Buffer.from(comandos.join("\n"), "latin1");
 
@@ -570,7 +607,7 @@ async function enviarRelatorioProcessosSlack(req, res) {
         const [contextoLista, aplicativos, historicoCorrelacao] = await Promise.all([
             medidaModel.buscarContextoRelatorioProcessos(idMaquina, idEmpresa),
             medidaModel.buscarAplicativosAtuais(idMaquina),
-            medidaModel.buscarCorrelacaoProcessos(idMaquina, 10, dias)
+            medidaModel.buscarCorrelacaoProcessos(idMaquina, 50, dias)
         ]);
 
         if (!Array.isArray(aplicativos) || aplicativos.length === 0) {
@@ -582,7 +619,6 @@ async function enviarRelatorioProcessosSlack(req, res) {
         const contexto = (contextoLista && contextoLista[0]) || {};
         const nomeMaquina = contexto.nomeMaquina || `Máquina ${idMaquina}`;
         const nomeEmpresa = contexto.nomeEmpresa || "MonFire";
-        const detalhesMaquina = [contexto.hostname, contexto.ip].filter(Boolean).join(" - ") || "Instância monitorada";
 
         const listaOrdenada = [...aplicativos].sort(
             (a, b) => Number(b.memoriaMb) - Number(a.memoriaMb)
@@ -637,16 +673,15 @@ async function enviarRelatorioProcessosSlack(req, res) {
 
         const agora = new Date();
         const geradoEm = agora.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
-        const carimboArquivo = agora.toISOString().slice(0, 19).replace(/[:T]/g, "-");
-        const slugMaquina = nomeMaquina.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `maquina-${idMaquina}`;
+        const slugMaquina = nomeMaquina.replace(/[^a-zA-Z0-9_-]+/g, "-") || `maquina-${idMaquina}`;
 
         const pdfBuffer = montarPdfRelatorioProcessos({
             nomeEmpresa,
             nomeMaquina,
-            detalhesMaquina,
             labelPeriodo,
             geradoEm,
             ultimaCaptura: maiorConsumidor.dataHora || geradoEm,
+            totalCapturasPeriodo: hist.length || 1,
             totalProcessos,
             totalAplicativos: listaOrdenada.length,
             maiorConsumidorNome: maiorConsumidor.nome,
@@ -659,18 +694,16 @@ async function enviarRelatorioProcessosSlack(req, res) {
             mediaProcessosPeriodo,
             mediaRamPeriodo,
             picoRamPeriodo,
-            historicoCorrelacao: hist,
             top10Aplicativos
         });
 
-        const nomeArquivo = `relatorio-processos-${slugMaquina}-${carimboArquivo}.pdf`;
+        const nomeArquivo = `relatorio-processos-${slugMaquina}-${Date.now()}.pdf`;
         const titulo = `Relatório de Análise de Processos - ${nomeMaquina}`;
         const comentarioInicial =
             `:page_facing_up: *Relatório de Análise de Processos - MonFire*\n` +
-            `*Empresa:* ${nomeEmpresa}\n` +
-            `*Máquina:* ${nomeMaquina}\n` +
+            `*Servidor:* ${nomeMaquina}\n` +
             `*Período:* ${labelPeriodo}\n` +
-            `*Processos ativos:* ${totalProcessos} | *Uso de RAM:* ${usoRamPct.toFixed(1)}% | *Risco:* ${nivelRisco}`;
+            `*Processos ativos:* ${totalProcessos} | *Uso de RAM:* ${formatarDecimalPt(usoRamPct, 1)}% | *Risco:* ${nivelRisco}`;
 
         await publicarPdfNoSlack(pdfBuffer, nomeArquivo, titulo, comentarioInicial);
 
