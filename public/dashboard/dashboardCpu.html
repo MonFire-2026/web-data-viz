@@ -95,6 +95,23 @@
             </div>
         </header>
 
+        <section class="cpu-monitoramento">
+            <div>
+                <span id="statusMonitoramentoCpu" class="status-cpu" data-estado="neutro">
+                    Aguardando consulta
+                </span>
+
+                <span id="ultimaCapturaCpu">
+                    Última captura: —
+                </span>
+            </div>
+
+            <div>
+                Capturas no período:
+                <strong id="quantidadeCapturasCpu">—</strong>
+            </div>
+        </section>
+
         <!-- Indicadores -->
         <section class="kpis kpis-cpu">
 
@@ -137,8 +154,33 @@
                 <div class="grafico-secundario">
                     <canvas id="graficoEstados"></canvas>
                 </div>
+
+                <div class="cpu-estados-lista">
+                    <div>
+                        <span class="estado-normal">Normal</span>
+                        <strong id="tempoNormal">—</strong>
+                    </div>
+
+                    <div>
+                        <span class="estado-atencao">Atenção</span>
+                        <strong id="tempoAtencao">—</strong>
+                    </div>
+
+                    <div>
+                        <span class="estado-critico">Crítico</span>
+                        <strong id="tempoCritico">—</strong>
+                    </div>
+                </div>
             </div>
 
+        </section>
+
+        <section class="painel cpu-diagnostico">
+            <h2>Diagnóstico de utilização</h2>
+
+            <p id="diagnosticoCpu">
+                Selecione uma máquina para iniciar a análise.
+            </p>
         </section>
 
     </main>

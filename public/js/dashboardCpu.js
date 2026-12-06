@@ -1,4 +1,3 @@
-
 const NAVY = '#1d293d';
 const VERMELHO = '#dc2626';
 const AMBAR = '#e0a100';
@@ -52,7 +51,7 @@ const graficoHistoricoCpu = new Chart(
 
         datasets: [
             {
-                label: 'Utilização da CPU',
+                label: 'Média por intervalo',
                 data: [],
                 borderColor: NAVY,
                 backgroundColor: 'rgba(53, 104, 168, 0.12)',
@@ -75,6 +74,15 @@ const graficoHistoricoCpu = new Chart(
                 borderDash: [6, 4],
                 pointRadius: 0,
                 borderWidth: 2
+            },
+            {
+                label: 'Pico por intervalo',
+                data: [],
+                borderColor: '#7c3aed',
+                borderWidth: 1.5,
+                pointRadius: 2,
+                tension: 0,
+                fill: false
             }
         ]
     },
@@ -168,6 +176,7 @@ const kpiPico = document.getElementById('kpiPico');
 const kpiTempoCritico = document.getElementById('kpiTempoCritico');
 
 let enviandoRelatorioCpu = false;
+let consultasCpuEmAndamento = 0;
 let ultimaRequisicaoCpu = 0;
 
 
@@ -217,6 +226,136 @@ function formatarTempoCritico(segundos) {
     }
 
     return `${segundosRestantes}s`;
+}
+
+function definirTextoCpu(id, texto) {
+    document.getElementById(id).textContent = texto;
+}
+
+function definirStatusCpu(estado, mensagem) {
+    const elemento = document.getElementById(
+        'statusMonitoramentoCpu'
+    );
+
+    elemento.dataset.estado = estado;
+    elemento.textContent = mensagem;
+}
+
+function atualizarComplementosCpu(capturas, analise) {
+
+    const ultima = capturas[0];
+
+    const idade = ultima?.segundosDesdeCaptura == null
+        ? NaN
+        : Number(ultima.segundosDesdeCaptura);
+
+    // Status do monitoramento
+    if (!ultima) {
+
+        definirStatusCpu('critico', 'Sem capturas');
+        definirTextoCpu('ultimaCapturaCpu', 'Última captura: —');
+
+    } else {
+
+        definirTextoCpu(
+            'ultimaCapturaCpu',
+            'Última captura: ' +
+            ultima.momento.replace('T', ' ') +
+            ' (horário do banco)'
+        );
+
+        if (!Number.isFinite(idade) || idade < 0) {
+
+            definirStatusCpu('neutro', 'Status indisponível');
+
+        } else if (idade <= 15) {
+
+            definirStatusCpu('normal', 'Capturas atualizadas');
+
+        } else if (idade <= 60) {
+
+            definirStatusCpu('atencao', 'Capturas atrasadas');
+
+        } else {
+
+            definirStatusCpu('critico', 'Sem capturas recentes');
+        }
+    }
+
+    // Utilização atual
+    kpiUsoAtual.textContent =
+        ultima && idade >= 0 && idade <= 15
+            ? formatarPercentual(ultima.valor)
+            : '—';
+
+    // Quantidade de capturas
+    const quantidade = Number(analise.quantidadeCapturas || 0);
+
+    definirTextoCpu(
+        'quantidadeCapturasCpu',
+        quantidade.toLocaleString('pt-BR')
+    );
+
+    // Tempo estimado em cada estado
+    const normal = Number(analise.estados?.normal || 0);
+    const atencao = Number(analise.estados?.atencao || 0);
+    const critico = Number(analise.estados?.critico || 0);
+
+    const total = normal + atencao + critico;
+
+    function detalharEstado(segundos) {
+
+        if (total <= 0) return '—';
+
+        const percentual = (segundos / total) * 100;
+
+        return formatarTempoCritico(segundos) +
+            ' (' + formatarPercentual(percentual) + ')';
+    }
+
+    definirTextoCpu('tempoNormal', detalharEstado(normal));
+    definirTextoCpu('tempoAtencao', detalharEstado(atencao));
+    definirTextoCpu('tempoCritico', detalharEstado(critico));
+
+    kpiTempoCritico.textContent = total > 0
+        ? formatarTempoCritico(critico)
+        : '—';
+
+    // Diagnóstico do período selecionado
+    let diagnostico;
+
+    if (quantidade === 0) {
+
+        diagnostico =
+            'Não existem capturas de CPU no período selecionado.';
+
+    } else if (total <= 0) {
+
+        diagnostico =
+            'Não há tempo classificado suficiente para avaliar os estados de utilização.';
+
+    } else if (critico > 0) {
+
+        diagnostico =
+            'Foram identificados períodos de utilização crítica, ' +
+            'totalizando aproximadamente ' +
+            formatarTempoCritico(critico) +
+            '. Recomenda-se investigar possíveis gargalos de processamento.';
+
+    } else if (atencao > 0) {
+
+        diagnostico =
+            'A CPU apresentou períodos de atenção. ' +
+            'Recomenda-se acompanhar a evolução da utilização.';
+
+    } else {
+
+        diagnostico =
+            'A CPU permaneceu em estado normal durante ' +
+            'o tempo de monitoramento classificado.';
+    }
+
+    definirTextoCpu('diagnosticoCpu', diagnostico);
 }
 
 // Carregar servidores cadastrados.
@@ -277,6 +416,14 @@ function limparDadosCpu() {
     });
 
     graficoHistoricoCpu.update();
+
+    definirStatusCpu('neutro', 'Aguardando consulta');
+    definirTextoCpu('ultimaCapturaCpu', 'Última captura: —');
+    definirTextoCpu('quantidadeCapturasCpu', '—');
+    definirTextoCpu('tempoNormal', '—');
+    definirTextoCpu('tempoAtencao', '—');
+    definirTextoCpu('tempoCritico', '—');
+    definirTextoCpu('diagnosticoCpu', 'Aguardando análise.');
 }
 
 
@@ -325,6 +472,13 @@ function atualizarHistoricoCpu(historico) {
                 : Number(captura.limiteCritico)
         );
 
+    // Pico de utilização em cada intervalo.
+    graficoHistoricoCpu.data.datasets[3].data =
+        historico.map(captura =>
+            captura.pico == null
+                ? null
+                : Number(captura.pico)
+        );
     graficoHistoricoCpu.update('none');
 }
 
@@ -362,6 +516,8 @@ async function atualizarCpu() {
 
     const periodo = seletorPeriodo.value;
     const numeroRequisicao = ++ultimaRequisicaoCpu;
+
+    consultasCpuEmAndamento++;
 
     try {
 
@@ -404,36 +560,35 @@ async function atualizarCpu() {
             return;
         }
 
-        // Utilização atual: última captura registrada.
-        if (capturas.length > 0) {
+        // Indicadores e informações complementares.
+        atualizarComplementosCpu(capturas, analise);
 
-            const ultimaCaptura = capturas[0];
-
-            kpiUsoAtual.textContent =
-                formatarPercentual(ultimaCaptura.valor);
-
-        } else {
-
-            kpiUsoAtual.textContent = '—';
-        }
-
-        // Média e pico do período selecionado.
         kpiMedia.textContent = formatarPercentual(analise.media);
-
         kpiPico.textContent = formatarPercentual(analise.pico);
 
-        kpiTempoCritico.textContent = formatarTempoCritico(analise.segundosCriticos);
-
-        // Histórico agrupado do período.
+        // Atualização dos gráficos.
         atualizarHistoricoCpu(analise.historico || []);
         atualizarGraficoEstados(analise.estados);
 
     } catch (erro) {
 
-        // Evita mostrar erro de uma consulta já substituída.
         if (numeroRequisicao === ultimaRequisicaoCpu) {
+
             console.error('Erro ao consultar CPU:', erro);
+
+            limparDadosCpu();
+
+            definirStatusCpu('atencao', 'Falha na consulta');
+
+            definirTextoCpu(
+                'diagnosticoCpu',
+                'Não foi possível consultar os dados de CPU.'
+            );
         }
+    }
+
+    finally {
+        consultasCpuEmAndamento--;
     }
 }
 
@@ -498,5 +653,9 @@ botaoRelatorioCpu.addEventListener('click', enviarRelatorioCpu);
 carregarServidores();
 
 
-// Atualização automática a cada 5 segundos.
-setInterval(atualizarCpu, 5000);
+// Atualização automática a cada 2 segundos.
+setInterval(() => {
+    if (consultasCpuEmAndamento === 0) {
+        atualizarCpu();
+    }
+}, 2000);

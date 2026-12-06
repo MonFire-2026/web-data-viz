@@ -93,3 +93,89 @@
     }
 
 }
+
+.cpu-monitoramento {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 1380px;
+    margin-top: 18px;
+    padding: 14px 18px;
+    background: var(--dashboard-superficie);
+    border: 1px solid var(--dashboard-borda);
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.cpu-monitoramento > div:first-child {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.status-cpu {
+    font-weight: 600;
+}
+
+.status-cpu[data-estado="normal"],
+.estado-normal {
+    color: #34836f;
+}
+
+.status-cpu[data-estado="atencao"],
+.estado-atencao {
+    color: #b77900;
+}
+
+.status-cpu[data-estado="critico"],
+.estado-critico {
+    color: #dc2626;
+}
+
+/* Detalhamento dos estados */
+
+.dashboard-cpu .grafico-secundario {
+    height: 220px;
+}
+
+.cpu-estados-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--dashboard-borda);
+    font-size: 13px;
+}
+
+.cpu-estados-lista > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+}
+
+.cpu-estados-lista strong {
+    text-align: right;
+}
+
+/* Diagnóstico de utilização */
+
+.cpu-diagnostico {
+    max-width: 1380px;
+    margin-top: 20px;
+    padding: 20px;
+}
+
+.cpu-diagnostico h2 {
+    font-size: 17px;
+    margin-bottom: 10px;
+}
+
+.cpu-diagnostico p {
+    font-size: 14px;
+    line-height: 1.6;
+}
