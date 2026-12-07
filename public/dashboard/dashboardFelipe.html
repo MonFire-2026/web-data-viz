@@ -57,6 +57,7 @@
             </div>
 
             <div class="disco-filtros controles-dashboard">
+                <div class="filtros-dashboard">
                 <label class="filtro-campo" for="selServidor">
                     <span>Máquinas</span>
                     <select id="selServidor" class="campo-edicao" disabled>
@@ -72,9 +73,10 @@
                         <option value="30d">Últimos 30 dias</option>
                     </select>
                 </label>
+                </div>
 
-                <div class="acoes-relatorio">
-                    <button class="btn-relatorio" id="btnRelatorioSlack" type="button" disabled>
+                <div class="acoes-relatorio acoes-botoes-dashboard">
+                    <button class="btn-relatorio botao-relatorio-dashboard botao-relatorio-envio" id="btnRelatorioSlack" type="button" disabled>
                         Gerar e enviar relatório
                     </button>
                     <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>

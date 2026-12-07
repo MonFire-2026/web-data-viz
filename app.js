@@ -28,6 +28,7 @@ var cpuRouter = require("./src/routes/cpu");
 var cargosRouter = require("./src/routes/cargo");
 var dashboardFelipeRouter = require("./src/routes/dashboardFelipeRoutes");
 var picosRouter = require("./src/routes/picos");
+var relatoriosDashboardRouter = require("./src/routes/relatoriosDashboard");
 
 
 app.use(express.json());
@@ -49,6 +50,7 @@ app.use("/cpu", cpuRouter);
 app.use("/cargos", cargosRouter);
 app.use("/dashboardFelipe", dashboardFelipeRouter);
 app.use("/picos", picosRouter);
+app.use("/relatorios", relatoriosDashboardRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`

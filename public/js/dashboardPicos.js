@@ -125,6 +125,7 @@ function atualizarResumoMaquinas() {
 }
 
 function abrirModalRelatorioPicos() {
+    document.getElementById('statusRelatorioPicos').textContent = '';
     const escolhasDashboard = obterSelecaoMaquinas('filtroMaquina');
     preencherOpcoesMaquinas('relatorioMaquina', maquinasAtivasPicos, escolhasDashboard === null);
     if (Array.isArray(escolhasDashboard)) {
@@ -145,37 +146,32 @@ function fecharModalRelatorioPicos() {
 
 async function gerarRelatorioPicos(evento) {
     evento.preventDefault();
-    const janelaRelatorio = window.open('', '_blank');
     const status = document.getElementById('statusPicos');
-    if (!janelaRelatorio) {
-        status.textContent = 'O navegador bloqueou a abertura do relatório. Permita pop-ups para este site e tente novamente.';
-        return;
-    }
+    const statusModal = document.getElementById('statusRelatorioPicos');
+    statusModal.textContent = '';
     const idMaquinas = obterSelecaoMaquinas('relatorioMaquina');
     if (Array.isArray(idMaquinas) && idMaquinas.length === 0) {
-        janelaRelatorio.close();
-        status.textContent = 'Selecione ao menos uma máquina ou marque “Todas as máquinas” para o relatório.';
+        statusModal.textContent = 'Selecione ao menos uma máquina ou marque “Todas as máquinas” para o relatório.';
         return;
     }
-    janelaRelatorio.document.write('<p style="font-family:Arial,sans-serif;padding:24px">Gerando relatório...</p>');
-    janelaRelatorio.document.close();
+    const botao = document.querySelector('#formRelatorioPicos [type="submit"]');
+    botao.disabled = true;
     const codigo = document.getElementById('relatorioComponente').value;
     const dias = document.getElementById('relatorioPeriodo').value;
     try {
-        const resumo = await buscarResumoPicos({ codigo: codigo, dias: dias, idMaquinas: idMaquinas });
-        const nomesMaquinas = idMaquinas === null ? 'Todas as máquinas' : maquinasAtivasPicos
-            .filter(function (maquina) { return idMaquinas.includes(Number(maquina.id)); })
-            .map(function (maquina) { return maquina.nome; }).join(', ');
-        const nomeComponente = document.getElementById('relatorioComponente').selectedOptions[0].textContent;
-        const nomePeriodo = document.getElementById('relatorioPeriodo').selectedOptions[0].textContent;
-        janelaRelatorio.document.open();
-        janelaRelatorio.document.write(montarDocumentoRelatorioPicos(resumo, nomesMaquinas, nomeComponente, nomePeriodo));
-        janelaRelatorio.document.close();
+        const resposta = await fetch(`/relatorios/dashboard/picos/${ID_EMPRESA_PICOS}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ codigo: codigo, dias: dias, idMaquinas: idMaquinas })
+        });
+        const resultado = await resposta.json().catch(function () { return {}; });
+        if (!resposta.ok) throw new Error(resultado.mensagem || 'Não foi possível enviar o relatório.');
         fecharModalRelatorioPicos();
-        window.setTimeout(function () { janelaRelatorio.print(); }, 500);
+        status.textContent = resultado.mensagem || 'Relatório enviado ao Slack.';
     } catch (erro) {
-        janelaRelatorio.close();
-        status.textContent = erro.message || 'Não foi possível gerar o relatório.';
+        statusModal.textContent = erro.message || 'Não foi possível gerar e enviar o relatório.';
+    } finally {
+        botao.disabled = false;
     }
 }
 
@@ -185,34 +181,6 @@ async function buscarResumoPicos(filtros) {
     const resposta = await fetch(`/picos/resumo/${ID_EMPRESA_PICOS}?${parametros.toString()}`, { cache: 'no-store' });
     if (!resposta.ok) throw new Error(await resposta.text());
     return resposta.json();
-}
-
-function montarDocumentoRelatorioPicos(resumo, nomesMaquinas, nomeComponente, nomePeriodo) {
-    const dataGeracao = new Date().toLocaleString('pt-BR');
-    const boxplots = resumo.boxplot || [];
-    const linhasBoxplot = boxplots.map(function (item) {
-        if (item.quantidade < 4) {
-            return `<tr><td>${escaparHtmlPicos(item.nome)}</td><td>${formatarInteiro(item.quantidade)}</td><td colspan="2">Amostra insuficiente para boxplot (mínimo: 4 leituras)</td></tr>`;
-        }
-        return `<tr><td>${escaparHtmlPicos(item.nome)}</td><td>${formatarInteiro(item.quantidade)}</td><td>${formatarDecimal(item.q1)} / ${formatarDecimal(item.mediana)} / ${formatarDecimal(item.q3)} ${escaparHtmlPicos(item.unidadeMedida)}</td><td>${formatarInteiro(item.outliers.length)}</td></tr>`;
-    }).join('') || '<tr><td colspan="4">Sem amostras suficientes no período.</td></tr>';
-    const analise = gerarAnaliseBoxplot(boxplots, resumo.componente, resumo.nomeComponente);
-    const linhasMaquinas = resumo.maquinas.length ? resumo.maquinas.map(function (item) {
-        return `<tr><td>${escaparHtmlPicos(item.nome)}</td><td>${formatarInteiro(item.quantidade)}</td><td>${formatarInteiro(item.criticos)}</td></tr>`;
-    }).join('') : '<tr><td colspan="3">Nenhuma ocorrência no período.</td></tr>';
-    return `<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><title>Relatório MonFire - Momentos de estresse</title>
-<style>body{font:14px Arial,sans-serif;color:#172033;margin:36px auto;max-width:900px;padding:0 24px}h1,h2{color:#1d293d}h2{margin:28px 0 10px;font-size:18px}p{color:#62748e}.filtros{padding:14px;background:#eef1f5;border-radius:8px;line-height:1.8}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}.kpi{padding:14px;border:1px solid #d9e0e9;border-radius:8px}.kpi strong{display:block;font-size:22px;color:#1d293d;margin-bottom:5px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #d9e0e9}th{color:#62748e}@media print{body{margin:0 auto;padding:0}.nao-imprimir{display:none}}</style>
-</head><body><h1>MonFire | Momentos de maior estresse</h1><p>Relatório gerado em ${escaparHtmlPicos(dataGeracao)}</p>
-<div class="filtros"><strong>Máquinas:</strong> ${escaparHtmlPicos(nomesMaquinas)}<br><strong>Métrica:</strong> ${escaparHtmlPicos(nomeComponente)}<br><strong>Período:</strong> ${escaparHtmlPicos(nomePeriodo)}</div>
-<section class="kpis"><div class="kpi"><strong>${formatarInteiro(resumo.kpis.leiturasForaNormal)}</strong>Leituras em atenção ou críticas</div><div class="kpi"><strong>${formatarInteiro(resumo.kpis.leiturasCriticas)}</strong>Leituras críticas</div><div class="kpi"><strong>${escaparHtmlPicos(resumo.kpis.horarioMaisCritico)}</strong>Faixa horária mais crítica</div><div class="kpi"><strong>${formatarInteiro(resumo.kpis.maquinasAfetadas)}</strong>Máquinas afetadas</div></section>
-<h2>Distribuição das leituras</h2><p>${escaparHtmlPicos(analise)}</p><table><thead><tr><th>Máquina</th><th>Amostras</th><th>Q1 / mediana / Q3</th><th>Atípicos</th></tr></thead><tbody>${linhasBoxplot}</tbody></table>
-<h2>Máquinas com mais ocorrências</h2><table><thead><tr><th>Máquina</th><th>Ocorrências</th><th>Críticas</th></tr></thead><tbody>${linhasMaquinas}</tbody></table><button class="nao-imprimir" onclick="window.print()">Imprimir / Salvar como PDF</button></body></html>`;
-}
-
-function escaparHtmlPicos(valor) {
-    return String(valor == null ? '' : valor).replace(/[&<>"']/g, function (caractere) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[caractere];
-    });
 }
 
 async function carregarDashboardPicos() {

@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="../css/dashboard-controles.css">
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
+    <script src="../js/relatoriosDashboard.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -54,6 +55,7 @@
                 <p>Acompanhamento gerencial dos incidentes e das máquinas que mais exigem atenção.</p>
             </div>
             <div class="controles-dashboard">
+                <div class="filtros-dashboard">
                 <label class="campo-controle-dashboard" for="filtroMaquinaGerencial">Máquinas
                     <select id="filtroMaquinaGerencial"><option value="todas">Todas as máquinas</option></select>
                 </label>
@@ -74,7 +76,11 @@
                         <option value="90">Últimos 90 dias</option>
                     </select>
                 </label>
-                <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
+                </div>
+                <div class="acoes-botoes-dashboard">
+                    <button class="botao-relatorio-dashboard" type="button" data-relatorio-dashboard="especifica">Gerar e enviar relatório</button>
+                    <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
+                </div>
             </div>
         </header>
 

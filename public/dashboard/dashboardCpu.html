@@ -71,6 +71,7 @@
             </div>
 
             <div class="controles-dashboard">
+                <div class="filtros-dashboard">
                 <div class="campo-filtro campo-controle-dashboard">
                     <label for="servidor">Máquina</label>
                     <select id="servidor">
@@ -86,12 +87,15 @@
                         <option value="7d">Últimos 7 dias</option>
                     </select>
                 </div>
-                <button class="botao-topo" id="btnRelatorioCpu" type="button" disabled>
-                    Gerar relatório
-                </button>
-                <a class="botao-chamado-dashboard"
-                    href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank"
-                    rel="noopener noreferrer">Abrir chamado</a>
+                </div>
+                <div class="acoes-botoes-dashboard">
+                    <button class="botao-topo botao-relatorio-dashboard botao-relatorio-envio" id="btnRelatorioCpu" type="button" disabled>
+                        Gerar e enviar relatório
+                    </button>
+                    <a class="botao-chamado-dashboard"
+                        href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank"
+                        rel="noopener noreferrer">Abrir chamado</a>
+                </div>
             </div>
         </header>
 

@@ -7,8 +7,8 @@
     <title>MonFire | Picos de Estresse</title>
     <link rel="shortcut icon" href="../assets/icon/LogoMonfire.png" type="image/x-icon">
     <link rel="stylesheet" href="../css/dashboard.css">
-    <link rel="stylesheet" href="../css/dashboard-controles.css">
     <link rel="stylesheet" href="../css/dashboardPicos.css">
+    <link rel="stylesheet" href="../css/dashboard-controles.css">
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.5"></script>
@@ -91,8 +91,8 @@
                         </select>
                     </label>
                 </div>
-                <div class="acoes-picos-botoes">
-                    <button class="botao-relatorio-picos" id="abrirModalRelatorio" type="button">Gerar relatório</button>
+                <div class="acoes-picos-botoes acoes-botoes-dashboard">
+                    <button class="botao-relatorio-picos botao-relatorio-dashboard" id="abrirModalRelatorio" type="button">Gerar e enviar relatório</button>
                     <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
                 </div>
             </div>
@@ -102,7 +102,7 @@
             <form id="formRelatorioPicos">
                 <header class="modal-relatorio-cabecalho">
                     <div>
-                        <h2 id="tituloModalRelatorio">Gerar relatório</h2>
+                        <h2 id="tituloModalRelatorio">Gerar e enviar relatório</h2>
                         <p>Escolha o recorte do relatório sem alterar os filtros da dashboard.</p>
                     </div>
                     <button class="fechar-modal-relatorio" id="fecharModalRelatorio" type="button" aria-label="Fechar">×</button>
@@ -135,9 +135,10 @@
                     </label>
                 </div>
 
+                <p id="statusRelatorioPicos" role="status" aria-live="polite"></p>
                 <footer class="acoes-modal-relatorio">
                     <button class="botao-cancelar-relatorio" id="cancelarModalRelatorio" type="button">Cancelar</button>
-                    <button class="botao-confirmar-relatorio" type="submit">Gerar e imprimir</button>
+                    <button class="botao-confirmar-relatorio" type="submit">Gerar e enviar</button>
                 </footer>
             </form>
         </dialog>

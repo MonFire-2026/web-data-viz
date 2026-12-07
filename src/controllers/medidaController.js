@@ -725,5 +725,6 @@ module.exports = {
     buscarResumoGerencial,
     buscarCorrelacaoProcessos,
     buscarAplicativosAtuais,
-    enviarRelatorioProcessosSlack
+    enviarRelatorioProcessosSlack,
+    montarResumoGerencial
 };

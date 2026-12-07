@@ -13,6 +13,7 @@
 
     <script src="../js/sessao.js"></script>
     <script src="../js/dashboard-layout.js"></script>
+    <script src="../js/relatoriosDashboard.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 
@@ -61,6 +62,7 @@
                 <p>Resumo do consumo de hardware dos servidores da unidade.</p>
             </div>
             <div class="controles-dashboard">
+                <div class="filtros-dashboard">
                 <label class="campo-controle-dashboard" for="filtroMaquinaDashboard">Máquinas
                     <select id="filtroMaquinaDashboard">
                         <option value="todas">Todas as máquinas</option>
@@ -82,7 +84,11 @@
                         <option value="30" selected>Últimos 30 dias</option>
                     </select>
                 </label>
-                <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
+                </div>
+                <div class="acoes-botoes-dashboard">
+                    <button class="botao-relatorio-dashboard" type="button" data-relatorio-dashboard="geral">Gerar e enviar relatório</button>
+                    <a class="botao-chamado-dashboard" href="https://sptech-team-apk2za12.atlassian.net/servicedesk/customer/portal/2" target="_blank" rel="noopener noreferrer">Abrir chamado</a>
+                </div>
             </div>
         </header>
         <div id="alerta"></div>

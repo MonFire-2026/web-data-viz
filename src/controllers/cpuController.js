@@ -125,7 +125,7 @@ function montarTextoRelatorioCpu(ultimaCaptura, periodo, resumo, estados) {
 }
 
 // Geração do PDF no padrão visual do MonFire.
-function gerarPdfRelatorioCpu(texto) {
+function gerarPdfRelatorioCpu(texto, subtitulo = "Monitoramento preditivo de servidores - relatorio de CPU") {
     function limpar(linha) {
         return String(linha).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
             .replace(/[^\x20-\x7E]/g, "?").replace(/([\\()])/g, "\\$1");
@@ -136,7 +136,7 @@ function gerarPdfRelatorioCpu(texto) {
         "0.863 0.149 0.149 rg", "0 778 595 64 re f", "Q",
         "BT", "/F2 20 Tf", "1 1 1 rg", "42 813 Td", "(MonFire) Tj",
         "/F1 9 Tf", "0 -19 Td",
-        "(Monitoramento preditivo de servidores - relatorio de CPU) Tj", "ET"
+        `(${subtitulo}) Tj`, "ET"
     ];
     let y = 748;
     const x = 40;
@@ -339,5 +339,7 @@ async function enviarRelatorioCpu(req, res) {
 module.exports = { 
     buscarCapturas,
     buscarAnalise,
-    enviarRelatorioCpu 
+    enviarRelatorioCpu,
+    gerarPdfRelatorioCpu,
+    enviarPdfSlack
 };

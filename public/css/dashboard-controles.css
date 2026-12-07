@@ -1,83 +1,293 @@
-/* Estilo compartilhado dos filtros e do acesso a chamados nas dashboards. */
-.controles-dashboard {
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-end;
+/* Controles compartilhados pelos cabeçalhos das dashboards MonFire. */
+.topo-com-acoes > .controles-dashboard {
+    display: grid;
+    flex: 0 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    justify-content: end;
     gap: 12px;
-    flex-wrap: wrap;
+    min-width: 0;
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
 }
 
-.controles-dashboard .campo-controle-dashboard,
-.controles-dashboard > label {
+.topo-com-acoes > .controles-dashboard::after,
+.topo-com-acoes > .controles-dashboard > div::after {
+    display: none;
+}
+
+.topo-com-acoes .controles-dashboard > label,
+.topo-com-acoes .controles-dashboard .campo-controle-dashboard,
+.topo-com-acoes .controles-dashboard .filtro-campo,
+.topo-com-acoes .controles-dashboard .campo-filtro,
+.topo-com-acoes .controles-dashboard .filtros-picos > label {
     display: grid;
+    flex: 0 1 170px;
     gap: 7px;
     min-width: 150px;
+    margin: 0;
     color: var(--dashboard-texto-suave);
+    font-family: inherit;
     font-size: 13px;
     font-weight: 700;
 }
 
-.controles-dashboard select {
-    min-width: 150px;
-    min-height: 42px;
-    padding: 0 36px 0 14px;
+.topo-com-acoes .controles-dashboard .filtros-dashboard {
+    display: flex;
+    grid-column: 1;
+    grid-row: 2;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 12px;
+    width: 100%;
+}
+
+.topo-com-acoes .controles-dashboard .campo-filtro label {
+    color: inherit;
+    font: inherit;
+}
+
+.topo-com-acoes .controles-dashboard select,
+.topo-com-acoes .controles-dashboard .filtro-maquinas-picos summary {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 14px;
     color: var(--dashboard-texto);
-    background: var(--dashboard-superficie);
+    background: var(--dashboard-superficie, #fff);
     border: 1px solid var(--dashboard-borda);
     border-radius: 8px;
-    font: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
 }
 
-.controles-dashboard select:focus-visible {
+.topo-com-acoes .controles-dashboard select:focus-visible,
+.topo-com-acoes .controles-dashboard .filtro-maquinas-picos summary:focus-visible {
     border-color: var(--dashboard-azul-claro);
     outline: 2px solid rgba(51, 68, 95, 0.18);
+    outline-offset: 1px;
 }
 
-.botao-chamado-dashboard {
-    min-width: 168px;
-    min-height: 44px;
-    padding-inline: 18px;
-    color: #fff;
-    background: var(--dashboard-azul-claro);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 9px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
+.topo-com-acoes .controles-dashboard .filtro-maquinas-picos {
+    flex: 0 1 190px;
+    min-width: 165px;
+    gap: 7px;
+    font-size: 13px;
+}
+
+.topo-com-acoes .controles-dashboard .filtro-maquinas-picos details {
+    width: 100%;
+}
+
+.topo-com-acoes .controles-dashboard .acoes-botoes-dashboard,
+.topo-com-acoes .controles-dashboard.acoes-botoes-dashboard,
+.topo-com-acoes .controles-dashboard .acoes-relatorio {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: end;
+}
+
+.topo-com-acoes .controles-dashboard .filtros-picos {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-end;
+}
+
+/* Picos de Estresse mantém o alinhamento original dos seus filtros. */
+.dashboard-picos .topo-com-acoes .controles-dashboard .filtros-picos {
+    justify-content: flex-start;
+}
+
+@media (min-width: 761px) {
+    .dashboard-picos .topo-com-acoes .controles-dashboard .filtros-picos {
+        width: max-content;
+        max-width: 100%;
+        flex-wrap: nowrap;
+    }
+}
+
+.topo-com-acoes .controles-dashboard .botao-relatorio-dashboard,
+.topo-com-acoes .controles-dashboard .botao-relatorio-picos,
+.topo-com-acoes .controles-dashboard .btn-relatorio,
+.topo-com-acoes .controles-dashboard .botao-chamado-dashboard {
+    box-sizing: border-box;
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    white-space: nowrap;
+    gap: 9px;
+    width: 195px;
+    min-width: 195px;
+    height: 50px;
+    min-height: 50px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, outline-color 150ms ease;
 }
 
-.botao-chamado-dashboard:hover,
-.botao-chamado-dashboard:focus-visible {
+.topo-com-acoes .controles-dashboard .botao-relatorio-dashboard::before {
+    content: '';
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13M22 2l-7 20-4-9-9-4z'/%3E%3C/svg%3E");
+}
+
+.topo-com-acoes .controles-dashboard .botao-relatorio-dashboard,
+.topo-com-acoes .controles-dashboard .botao-relatorio-picos,
+.topo-com-acoes .controles-dashboard .btn-relatorio {
+    color: #fff;
+    background: var(--dashboard-vermelho);
+    border-color: var(--dashboard-vermelho);
+}
+
+.topo-com-acoes .controles-dashboard .botao-relatorio-dashboard:hover:not(:disabled),
+.topo-com-acoes .controles-dashboard .botao-relatorio-picos:hover:not(:disabled),
+.topo-com-acoes .controles-dashboard .btn-relatorio:hover:not(:disabled) {
+    background: var(--dashboard-vermelho-escuro);
+    border-color: var(--dashboard-vermelho-escuro);
+}
+
+.topo-com-acoes .controles-dashboard .botao-chamado-dashboard {
+    color: #fff;
+    background: var(--dashboard-azul-claro);
+    border-color: var(--dashboard-azul-claro);
+}
+
+.topo-com-acoes .controles-dashboard .botao-chamado-dashboard:hover {
     background: var(--dashboard-azul);
-    outline: 3px solid rgba(51, 68, 95, 0.18);
+    border-color: var(--dashboard-azul);
+}
+
+.topo-com-acoes .controles-dashboard .botao-relatorio-dashboard:focus-visible,
+.topo-com-acoes .controles-dashboard .botao-relatorio-picos:focus-visible,
+.topo-com-acoes .controles-dashboard .btn-relatorio:focus-visible,
+.topo-com-acoes .controles-dashboard .botao-chamado-dashboard:focus-visible {
+    outline: 3px solid rgba(51, 68, 95, 0.2);
     outline-offset: 2px;
 }
 
-@media (max-width: 900px) {
-    .controles-dashboard {
+.topo-com-acoes .controles-dashboard button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.topo-com-acoes .controles-dashboard #statusRelatorio {
+    flex-basis: 100%;
+    color: var(--dashboard-texto-suave);
+    font-size: 11px;
+    text-align: right;
+}
+
+@media (max-width: 1180px) {
+    .topo-com-acoes {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .topo-com-acoes > .controles-dashboard {
         width: 100%;
-        justify-content: flex-start;
+        justify-content: end;
     }
 }
 
-@media (max-width: 640px) {
-    .controles-dashboard {
+@media (max-width: 700px) {
+    .topo-com-acoes > .controles-dashboard,
+    .topo-com-acoes .controles-dashboard .acoes-botoes-dashboard,
+    .topo-com-acoes .controles-dashboard.acoes-botoes-dashboard,
+    .topo-com-acoes .controles-dashboard .acoes-relatorio {
         display: grid;
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .topo-com-acoes .controles-dashboard .acoes-botoes-dashboard,
+    .topo-com-acoes .controles-dashboard.acoes-botoes-dashboard,
+    .topo-com-acoes .controles-dashboard .acoes-relatorio {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: stretch;
+    }
+
+    .topo-com-acoes .controles-dashboard .filtros-picos {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .topo-com-acoes .controles-dashboard .filtros-dashboard {
+        display: grid;
+        grid-column: 1;
+        grid-row: 2;
+        grid-template-columns: minmax(0, 1fr);
         align-items: stretch;
     }
 
-    .controles-dashboard > label,
-    .controles-dashboard .campo-controle-dashboard,
-    .controles-dashboard select,
-    .botao-chamado-dashboard {
+    .topo-com-acoes .controles-dashboard > label,
+    .topo-com-acoes .controles-dashboard .campo-controle-dashboard,
+    .topo-com-acoes .controles-dashboard .filtro-campo,
+    .topo-com-acoes .controles-dashboard .campo-filtro,
+    .topo-com-acoes .controles-dashboard .filtros-picos > label,
+    .topo-com-acoes .controles-dashboard .filtro-maquinas-picos {
         width: 100%;
         min-width: 0;
+        grid-row: auto;
+    }
+
+    .topo-com-acoes .controles-dashboard .botao-relatorio-dashboard,
+    .topo-com-acoes .controles-dashboard .botao-relatorio-picos,
+    .topo-com-acoes .controles-dashboard .btn-relatorio,
+    .topo-com-acoes .controles-dashboard .botao-chamado-dashboard {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+@media print {
+    .sidebar,
+    .topo-com-acoes > .controles-dashboard {
+        display: none !important;
+    }
+
+    body,
+    .conteudo {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #172033 !important;
+        background: #fff !important;
+        box-shadow: none !important;
+    }
+
+    .topo-com-acoes,
+    .painel,
+    .kpi {
+        break-inside: avoid;
+        box-shadow: none !important;
     }
 }

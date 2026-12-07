@@ -258,6 +258,12 @@
     margin-top: 26px;
 }
 
+#statusRelatorioPicos:not(:empty) {
+    margin: 16px 0 0;
+    color: #b91c1c;
+    font-size: 14px;
+}
+
 .botao-cancelar-relatorio {
     min-height: 42px;
     padding: 0 18px;

@@ -643,7 +643,7 @@ async function enviarRelatorioCpu() {
 
     } finally {
         enviandoRelatorioCpu = false;
-        botaoRelatorioCpu.textContent = 'Gerar relatório';
+        botaoRelatorioCpu.textContent = 'Gerar e enviar relatório';
         atualizarBotaoRelatorioCpu();
     }
 }
