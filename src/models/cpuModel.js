@@ -13,6 +13,12 @@ function buscarCapturas(idMaquina, idEmpresa) {
                 '%Y-%m-%dT%H:%i:%s'
             ) AS momento,
 
+            TIMESTAMPDIFF(
+                SECOND,
+                c.dtHr_captura,
+                NOW()
+            ) AS segundosDesdeCaptura,
+
             MAX(
                 CASE WHEN na.estado = 'Atenção'
                 THEN ma.limite END
@@ -115,6 +121,7 @@ function buscarHistoricoPeriodo(
             ) AS momento,
 
             ROUND(AVG(c.valor), 2) AS valor,
+            ROUND(MAX(c.valor), 2) AS pico,
 
             MAX(
                 CASE WHEN na.estado = 'Atenção'
