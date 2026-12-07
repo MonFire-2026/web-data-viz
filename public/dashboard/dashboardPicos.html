@@ -217,10 +217,11 @@
                         <p>Comparação das leituras da métrica escolhida no período.</p>
                     </div>
                 </div>
-                <div class="area-grafico-picos area-boxplot-picos">
+                <p class="aviso-amostra-boxplot-picos" id="avisoAmostraBoxplotPicos" role="status"></p>
+                <div class="area-grafico-picos area-boxplot-picos sem-grafico" id="areaBoxplotPicos">
                     <canvas id="graficoBoxplot" aria-label="Boxplot comparativo por máquina"></canvas>
+                    <p class="estado-boxplot-picos" id="estadoBoxplotPicos" role="status">Carregando distribuição das leituras...</p>
                 </div>
-                <p class="estado-boxplot-picos" id="estadoBoxplotPicos" role="status"></p>
                 <details class="como-ler-boxplot-picos">
                     <summary>Como ler o boxplot</summary>
                     <p>A linha dentro da caixa é a mediana (valor típico). A caixa mostra os 50% centrais das leituras: do primeiro ao terceiro quartil. Os bigodes alcançam os valores observados dentro de 1,5 vez a distância entre os quartis. Pontos além dos bigodes são estatisticamente atípicos; isso, sozinho, não significa alerta do MonFire.</p>

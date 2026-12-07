@@ -12,7 +12,7 @@ const METRICAS_PICOS = {
 let graficoBoxplot;
 let maquinasAtivasPicos = [];
 
-if (window.ChartBoxPlot) {
+if (window.Chart && window.ChartBoxPlot) {
     Chart.register(ChartBoxPlot.BoxPlotController, ChartBoxPlot.BoxAndWiskers);
 }
 
@@ -36,6 +36,7 @@ async function carregarMaquinasPicos() {
     const status = document.getElementById('statusPicos');
     if (!Number.isInteger(ID_EMPRESA_PICOS) || ID_EMPRESA_PICOS <= 0) {
         status.textContent = 'Não foi possível identificar a empresa do usuário.';
+        mostrarEstadoBoxplot('Não foi possível identificar a empresa do usuário.');
         return;
     }
     try {
@@ -49,6 +50,7 @@ async function carregarMaquinasPicos() {
         carregarDashboardPicos();
     } catch (erro) {
         status.textContent = erro.message || 'Não foi possível carregar a lista de servidores.';
+        mostrarEstadoBoxplot('Não foi possível carregar a lista de servidores.');
     }
 }
 
@@ -187,11 +189,16 @@ async function carregarDashboardPicos() {
     const status = document.getElementById('statusPicos');
     if (!Number.isInteger(ID_EMPRESA_PICOS) || ID_EMPRESA_PICOS <= 0) {
         status.textContent = 'Não foi possível identificar a empresa do usuário.';
+        mostrarEstadoBoxplot('Não foi possível identificar a empresa do usuário.');
         return;
     }
     const selecao = obterSelecaoMaquinas('filtroMaquina');
-    if (Array.isArray(selecao) && selecao.length === 0) return;
+    if (Array.isArray(selecao) && selecao.length === 0) {
+        mostrarEstadoBoxplot('Selecione ao menos uma máquina para ver a distribuição.');
+        return;
+    }
     status.textContent = 'Analisando os momentos de maior estresse...';
+    mostrarEstadoBoxplot('Carregando distribuição das leituras...');
     try {
         const resumo = await buscarResumoPicos({
             dias: document.getElementById('filtroPeriodo').value,
@@ -206,7 +213,7 @@ async function carregarDashboardPicos() {
             ? 'Nenhuma leitura da métrica selecionada atingiu os limites no período.' : '';
     } catch (erro) {
         status.textContent = erro.message || 'Não foi possível carregar a análise de picos.';
-        document.getElementById('estadoBoxplotPicos').textContent = 'Não foi possível carregar a distribuição.';
+        mostrarEstadoBoxplot('Não foi possível carregar a distribuição. Verifique os filtros e tente novamente.');
     }
 }
 
@@ -347,24 +354,38 @@ function criarTextoMapa(texto, classe) {
     return elemento;
 }
 
+function mostrarEstadoBoxplot(mensagem) {
+    if (graficoBoxplot) {
+        graficoBoxplot.destroy();
+        graficoBoxplot = null;
+    }
+    document.getElementById('areaBoxplotPicos').classList.add('sem-grafico');
+    document.getElementById('estadoBoxplotPicos').textContent = mensagem;
+    document.getElementById('avisoAmostraBoxplotPicos').textContent = '';
+}
+
 function desenharBoxplot(dados, codigo, nomeMetrica) {
-    const estado = document.getElementById('estadoBoxplotPicos');
     const validas = (dados || []).filter(function (item) { return item.quantidade >= 4; });
     const insuficientes = (dados || []).filter(function (item) { return item.quantidade < 4; });
-    if (graficoBoxplot) graficoBoxplot.destroy();
     document.getElementById('analiseBoxplotPicos').replaceChildren();
     if (!validas.length) {
-        estado.textContent = dados && dados.length
+        mostrarEstadoBoxplot(dados && dados.length
             ? 'A amostra é insuficiente: cada máquina precisa de pelo menos quatro leituras no período.'
-            : 'Não há capturas desta métrica para as máquinas e o período selecionados.';
+            : 'Não há capturas desta métrica para as máquinas e o período selecionados.');
         return;
     }
-    if (!window.ChartBoxPlot) {
-        estado.textContent = 'A biblioteca do boxplot não foi carregada. Verifique a conexão com a internet e recarregue a página.';
+    if (!window.Chart || !window.ChartBoxPlot) {
+        mostrarEstadoBoxplot('A biblioteca do boxplot não foi carregada. Verifique a conexão com a internet e recarregue a página.');
         return;
     }
-    estado.textContent = insuficientes.length
-        ? `${insuficientes.length} máquina(s) ocultada(s) por terem menos de quatro leituras.` : '';
+    document.getElementById('areaBoxplotPicos').classList.remove('sem-grafico');
+    document.getElementById('estadoBoxplotPicos').textContent = '';
+    const avisos = [];
+    if (insuficientes.length) avisos.push(`${insuficientes.length} máquina(s) com menos de quatro leituras não aparecem no gráfico.`);
+    if (validas.some(function (item) { return item.q1 === item.q3; })) {
+        avisos.push('Caixas achatadas indicam que os 50% centrais das leituras têm o mesmo valor; os pontos mostram leituras atípicas.');
+    }
+    document.getElementById('avisoAmostraBoxplotPicos').textContent = avisos.join(' ');
     const unidade = validas[0].unidadeMedida || '';
     graficoBoxplot = new Chart(document.getElementById('graficoBoxplot'), {
         type: 'boxplot',
@@ -374,8 +395,8 @@ function desenharBoxplot(dados, codigo, nomeMetrica) {
                 label: nomeMetrica,
                 data: validas.map(function (item) {
                     return {
-                        min: item.bigodeInferior,
-                        max: item.bigodeSuperior,
+                        min: item.outliers.reduce(function (menor, valor) { return Math.min(menor, valor); }, item.bigodeInferior),
+                        max: item.outliers.reduce(function (maior, valor) { return Math.max(maior, valor); }, item.bigodeSuperior),
                         q1: item.q1,
                         median: item.mediana,
                         q3: item.q3,
@@ -388,7 +409,7 @@ function desenharBoxplot(dados, codigo, nomeMetrica) {
                 backgroundColor: 'rgba(51, 68, 95, 0.18)',
                 borderColor: CORES_PICOS.navy,
                 borderWidth: 2,
-                outlierColor: CORES_PICOS.vermelho
+                outlierBackgroundColor: CORES_PICOS.vermelho
             }]
         },
         options: {

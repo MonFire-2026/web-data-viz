@@ -446,10 +446,28 @@
 .area-boxplot-picos { height: 350px; }
 
 .estado-boxplot-picos {
-    min-height: 20px;
+    display: none;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    color: var(--dashboard-texto-suave);
+    font-size: 15px;
+}
+
+.area-boxplot-picos.sem-grafico canvas { display: none; }
+.area-boxplot-picos.sem-grafico .estado-boxplot-picos { display: flex; }
+
+.aviso-amostra-boxplot-picos {
     margin: 8px 0 0;
     color: var(--dashboard-texto-suave);
     font-size: 13px;
+}
+
+.aviso-amostra-boxplot-picos:empty {
+    display: none;
 }
 
 .como-ler-boxplot-picos {

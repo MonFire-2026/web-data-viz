@@ -653,9 +653,9 @@ botaoRelatorioCpu.addEventListener('click', enviarRelatorioCpu);
 carregarServidores();
 
 
-// Atualização automática a cada 2 segundos.
+// Atualização automática a cada 10 segundos.
 setInterval(() => {
     if (consultasCpuEmAndamento === 0) {
         atualizarCpu();
     }
-}, 2000);
+}, 10000);
